@@ -1,3 +1,4 @@
+import { trainings, trainingFields, TRAINING_LIMIT } from "./training-sets.js";
 import { lessons, byId } from "./content.js";
 import { nagoldRows } from "./nagold.js";
 import { normalizePages, MAX_PAGES, HTML_MAX, CSS_MAX } from "./pages.js";
@@ -10,6 +11,7 @@ export const BACKUP_MAX_BYTES =
 export const blank = () => ({
   profile: { name: "", className: "" },
   drafts: {},
+  training: {},
   completed: [],
   completedAt: {},
   checks: {},
@@ -47,6 +49,15 @@ export function normalize(raw) {
       Number.isFinite(Date.parse(raw.completedAt[l.id]))
     )
       s.completedAt[l.id] = new Date(raw.completedAt[l.id]).toISOString();
+  }
+  for (const task of trainings) {
+    const draft = raw.training?.[task.key];
+    if (record(draft)) {
+      s.training[task.key] = Object.fromEntries(
+        trainingFields(task).map((field) => [field, clip(draft[field], TRAINING_LIMIT)]),
+      );
+      if (draft.solved === true) s.training[task.key].solved = true;
+    }
   }
   if (record(raw.drafts?.lab)) {
     s.drafts.lab = {

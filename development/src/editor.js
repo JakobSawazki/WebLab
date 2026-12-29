@@ -37,7 +37,7 @@ export function bindCodeEditor(textarea, gutter, status) {
     const before = textarea.value.slice(0, textarea.selectionStart);
     const row = before.split("\n").length;
     const column = before.length - before.lastIndexOf("\n");
-    status.textContent = `Zeile ${row}, Spalte ${column} · ${lines} Zeilen · UTF-8 beim Export`;
+    status.textContent = `Zeile ${row}, Spalte ${column} · ${lines} ${lines === 1 ? "Zeile" : "Zeilen"} · UTF-8 beim Export`;
     gutter.scrollTop = textarea.scrollTop;
   }
   textarea.addEventListener("scroll", () => {

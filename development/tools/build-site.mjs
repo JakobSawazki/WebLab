@@ -15,6 +15,8 @@ const modules = [
   "sidebar.js",
   "guidance.js",
   "state.js",
+  "training-sets.js",
+  "training.js",
   "nagold.js",
   "pages.js",
   "profile.js",

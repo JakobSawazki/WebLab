@@ -14,6 +14,8 @@ import { versionHistory } from "./version-history.js";
 import { bindDisplayOptions } from "./display.js";
 import { bindSidebarDivider } from "./sidebar.js";
 import { glossary } from "./glossary.js";
+import { trainings } from "./training-sets.js";
+import { canTrain, trainingInvite, trainingView, bindTraining } from "./training.js";
 import { hasWork, remainingTask } from "./continuation.js";
 import { compareView, bindCompare } from "./compare.js";
 import { guidance } from "./guidance.js";
@@ -414,7 +416,7 @@ function path() {
           `<section class="path-phase" aria-labelledby="path-phase-${i + 1}"><div class="panel chapter-plate"><div class="chapter-copy"><p class="eyebrow">Etappe ${i + 1} / ${groups.length} · ${i < 2 ? "BPE 2.1" : i === 2 ? "BPE 2.2" : "BPE 2.1–2.3"}</p><h2 id="path-phase-${i + 1}">${esc(g)}</h2><p>${phaseDescriptions[i]}</p><small>${lessons.filter((l) => l.group === i && state.completed.includes(l.id)).length} / ${lessons.filter((l) => l.group === i).length} abgeschlossen</small></div>${artworkImage(phaseArtwork[i])}</div><div class="cards">${lessons
             .filter((l) => l.group === i)
             .map(card)
-            .join("")}</div></section>`,
+            .join("")}</div>${trainingInvite(i + 1, state, developerMode)}</section>`,
       )
       .join("")
   );
@@ -479,7 +481,7 @@ function lessonView(l) {
   const done = state.completed.includes(l.id),
     first = l.id === "l1",
     extras = `${exercisePanel(l)}${lessonExtension(l)}${caseStudyPanel(l.id)}`;
-  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
+  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div>${done && lessons[lessons.indexOf(l) + 1]?.group !== l.group ? trainingInvite(l.group + 1, state, developerMode) : ""}<section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
 }
 // Reiter für index.html, alle Unterseiten und style.css.
 function fileTabs(d) {
@@ -1084,6 +1086,7 @@ function render(followRoute = false) {
   let focusedTarget = false;
   clearTimeout(timer);
   const route = location.hash.slice(1) || "home",
+    training = trainings.find((t) => route === "training/" + t.key),
     requestedLesson = route.startsWith("lesson/")
       ? byId(route.split("/")[1])
       : null,
@@ -1102,6 +1105,11 @@ function render(followRoute = false) {
       state.drafts[l.id] = startingDraft(state.drafts, l.id);
     title = l.title;
     html = lessonView(l);
+  } else if (training) {
+    title = "Ohne Vorlage üben";
+    html = developerMode || canTrain(Number(training.key[0]), state)
+      ? trainingView(training, developerMode)
+      : `<section class="panel"><h2>Training noch gesperrt</h2><p>Schließe zuerst alle Einheiten bis zum Ende von Etappe ${training.key[0]} ab.</p><a href="#path">Zum Lernpfad</a></section>`;
   } else if (route === "path") {
     title = "Dein Lernpfad";
     html = resumePanel(true) + path();
@@ -1157,11 +1165,18 @@ function render(followRoute = false) {
   document.querySelectorAll(".nav-item").forEach((a) => {
     const current =
       a.hash === location.hash ||
-      (requestedLesson && a.hash === "#path") ||
+      ((requestedLesson || training) && a.hash === "#path") ||
       (!location.hash && a.hash === "#home");
     if (current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  if (training && $("#trainingTitle")) {
+    bindTraining(training, state.training[training.key], (draft) => {
+      if (developerMode) return;
+      state.training[training.key] = draft;
+      save();
+    }, (files) => download(`WebLab-Training-${training.key}.zip`, zipFiles(files)));
+  }
   if ($("#htmlEditor")) bindStudio(l || byId("l1"));
   if (l) {
     bindCompare(l.id);

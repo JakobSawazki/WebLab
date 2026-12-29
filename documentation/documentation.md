@@ -1,6 +1,6 @@
 # WebLab · Projektstand und Übergabe
 
-29. Dezember 2026 · Codex · **Version 1.63.0**
+29. Dezember 2026 · Codex · **Version 1.64.0**
 
 [WebLab öffnen](https://jakobsawazki.github.io/WebLab/) · [Repository](https://github.com/JakobSawazki/WebLab) · [Frühere Projektstände bis 1.61.0](verlauf.md)
 
@@ -32,6 +32,21 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 3. Das End-Tag von strong einmal absichtlich weglassen. Die Klasse vergleicht die Darstellung des Browsers mit der Rückmeldung von WebLab. Das Wort bleibt beim Einfügen der Tags erhalten.
 4. Über „Auftrag prüfen“ die Ergebnisse vergleichen. Jede Person erklärt eine Stelle im eigenen Code und notiert eine offene Frage. Nach dem Verständnischeck und der Selbstkontrolle folgt der Abschluss.
 
+## Änderungen in 1.64.0
+
+**Ohne Vorlage üben** erscheint am Ende der Einheiten 03, 08, 12 und 16 und unter der jeweiligen Etappe im [Lernpfad](https://jakobsawazki.github.io/WebLab/#path). Die bisherigen Einheiten müssen lückenlos abgeschlossen sein. Jede Aufgabe dauert etwa fünf bis zehn Minuten. Die Aufgaben sind freiwillig und verändern weder XP und EP noch Freischaltungen.
+
+| Etappe | Aufgabe A | Aufgabe B |
+| --- | --- | --- |
+| 1 | Einladung mit Überschriften, Absätzen und wichtigem Wort | Vollständige Datei mit eigenem Tab-Titel |
+| 2 | Listen mit Sprungziel | Erntetabelle mit Spaltenköpfen und passenden Mengen |
+| 3 | Zwei Hinweise über eine Klasse gestalten | Abstände und Rahmen einer Karte |
+| 4 | Zwei Seiten mit Hin- und Rücklink | Aufklappbarer Testbericht mit Quellenangabe |
+
+**Einsatz im Unterricht.** Alle beginnen bei derselben Aufgabe mit einem leeren Editor. Zuerst selbst versuchen und die Vorschau betrachten. „Prüfen“ zeigt die offenen Kriterien. Bei Bedarf die Denkfrage besprechen, dann erst den konkreten Tipp öffnen. Nach der Korrektur erklärt ein Partner die Wirkung einer Änderung am eigenen Code. Für den Wechsel zu Notepad++ die Übung als ZIP herunterladen, entpacken und im Browser prüfen.
+
+**Technik.** Die Route `#training/1a` bis `#training/4b` verwendet dieselben Freigaben wie der Lernpfad. `training-sets.js` enthält Aufgaben, Kriterien und Hilfen. `training.js` steuert die getrennte Vorschau und den Dateiexport. CSS wirkt hier nur bei vorhandener Verknüpfung. Die automatische Speicherung und JSON-Sicherung übernehmen eigene Trainingsdateien mit je maximal 12.000 Zeichen und den Vermerk „Gelöst“. Änderungen löschen den Vermerk. Alte Sicherungen beginnen ohne Trainingsdaten. Der Entwicklermodus speichert keine Trainingsversuche.
+
 ## Änderungen in 1.63.0
 
 - **Weiterlernen.** Auf Startseite und Lernpfad führt der Wiedereinstieg zur ersten offenen Aufgabe der nächsten freigeschalteten Einheit. Ein unverändert übernommener Entwurf überspringt die Einführung nicht. Nach erfolgreicher Prüfung führt die Schaltfläche zu Quiz, Selbstkontrolle, Profil oder Abschluss. Offene Punkte in der Abschlussliste sind direkt erreichbar.
@@ -41,12 +56,7 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 
 ## Änderungen in 1.62.0
 
-- **Code und Wirkung vergleichen.** In den Einheiten 01 bis 09 wechseln die Lernenden zwischen fest vorgegebenen Beispielen. In 01 werden Start-Tag, Inhalt und End-Tag passend zur Auswahl gezeigt. Weitere Beispiele behandeln unter anderem Tab-Titel und Überschrift, Listenzeichen, Linkziele, Bildbeschreibungen, Tabellenköpfe, Videobedienung und die erste CSS-Farbe. Die Beispiele verändern weder Entwurf noch Lernstand.
-- **Einfach anfangen.** Die Werkstatt der Einheiten 01 bis 04 beginnt bei einem reinen HTML-Entwurf mit einer reduzierten Werkzeugleiste. „Mehr Werkzeuge“ zeigt die übrigen Funktionen. Bei vorhandenen Unterseiten oder CSS ist die erweiterte Ansicht von Anfang an sichtbar. Die Dateien bleiben beim Umschalten erhalten.
-- **Gezielt üben.** Alle 16 Einheiten zeigen das nächste offene technische Kriterium mit einem konkreten Hinweis. „Stelle zeigen“ führt zu erkannten Textstellen. Andernfalls führt der Sprung zur passenden Datei oder zur Schaltfläche für eine neue Unterseite. Die Lernenden schreiben die Korrektur selbst. Die Anzeige folgt dem Code auch bei ausgeschalteter Live-Vorschau.
-- **Rückmeldung finden.** „Auftrag prüfen“ bringt die Rückmeldung in den sichtbaren Bereich. „Weiter im Code“ führt zurück. Nach Änderungen aktualisieren sich bereits geöffnete Prüfergebnisse. Am Ende ist der Link zur nächsten Einheit direkt sichtbar.
-- **HTML genauer prüfen.** Bei den ausdrücklich geübten Tag-Paaren berücksichtigt WebLab auch den Quelltext, weil Browser fehlende Tags teilweise selbst ergänzen. Für 01 bis 03 gibt es zusätzlich Hinweise zu Abweichungen vom gemeinsamen Text. Diese Hinweise sperren keine Punkte. In 03 muss auf zwei Unterüberschriften je ein Absatz folgen, in 04 müssen drei Einträge je Liste zusammengehören.
-- **Zusammenhängendes Projekt.** 05 prüft ein eindeutiges Sprungziel, die Datei kontakt.html und deren Rücklink. 06 lehnt den vorgegebenen alt-Platzhalter und ungültige Bildgrößen ab. Die Bildbeschreibung steht beim Einfügen vor der langen Datenadresse. 08 prüft einen Absatz direkt nach dem Video. 16 prüft den Rücklink und die gemeinsame CSS-Verknüpfung auf der Kontaktseite. Für extern bearbeitete Seiten index.html und kontakt.html gemeinsam laden.
+Einheiten 01 bis 09 bieten Vergleiche von Code und Wirkung. In 01 bis 04 lässt sich die vereinfachte Werkstatt über „Mehr Werkzeuge“ erweitern. Alle Einheiten zeigen den nächsten offenen Prüfschritt. „Stelle zeigen“ führt zu erkannten Textstellen. WebLab berücksichtigt bei ausgewählten Tag-Paaren den eingegebenen Quelltext. Abweichende Formulierungen vom Klassentext lassen den Abschluss weiter zu. Geprüft werden auch Folgen aus Überschrift und Absatz, zusammengehörige Listeneinträge, Sprungziele, Bildangaben und die Verknüpfung der Kontaktseite.
 
 Die Beispiele sind didaktisch vereinfachte Vergleiche. Der eigene Code läuft in einer isolierten Vorschau. Externe Ressourcen, Navigation und Skripte sind eingeschränkt. Das exportierte Projekt im Browser testen, insbesondere Links, Medien, Pfade und schmale Ansichten. Den Aussaat-Clip separat unter `medien/aussaat.webm` ablegen. Dateien in Notepad++ bearbeiten, mit Strg+S speichern und im Browser mit F5 neu laden.
 
@@ -77,9 +87,9 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 
 ## Prüfung und offene Punkte
 
-1.62.0 am 29.12.2026 lokal geprüft. Der Build, 78 Node-Tests und 436 Browserprüfungen in Edge sind bestanden. Die Prüfungen umfassen auch den Wechsel der Beispiele bei 360 Pixel Breite, das Markieren einer Textstelle, das Zurückspringen zur Korrektur, die reduzierte Werkzeugleiste und typische Fehler. Den direkten Dateistart zusätzlich in Chrome mit separatem Testprofil geprüft. Alle 16 Einheiten ließen sich mit den lokalen Referenzentwürfen der Reihe nach abschließen. Sichtprüfung von Einheit 01 auf breitem und schmalem Bildschirm. Dies ist eine technische Erprobung. Ein Unterrichtstest mit Lernenden steht noch aus.
+**1.64.0 lokal am 29.12.2026.** 85 Node-Tests und je 495 Browserprüfungen in Edge und Chrome bestanden. Beim direkten Dateistart ohne Netz in einem separaten Testprofil alle 16 Einheiten der Reihe nach abgeschlossen und die acht Trainingsaufgaben gelöst. Alle acht ZIP-Inhalte mit den Eingaben verglichen. Neuladen, geänderten Lösungsstand, alte Lernstände, gesperrte Direktlinks, Entwicklermodus, helle und dunkle Ansicht sowie schmale Fenster ab 360 Pixel getestet. Die Erprobung im Unterricht steht noch aus.
 
-**Veröffentlicht** mit Commit `b48ae73`. Der [Pages-Lauf 52560051589](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) bestätigte 78 Tests und 436 Browserprüfungen in Chrome. Die ausgelieferten Dateien index.html, styles.css und weblab.js stimmen nach Vereinheitlichung der Zeilenenden mit dem lokalen Veröffentlichungspaket überein. Das frühere Projektprotokoll wurde inhaltsgleich als `verlauf.md` übernommen. Die lokalen Rückfragen, Lösungen und Unterrichtsoriginale sind von der Veröffentlichung ausgeschlossen.
+**Veröffentlichungen.** [1.63.0 mit Commit 7138877](https://github.com/JakobSawazki/WebLab/actions/runs/52562322362) und [1.62.0 mit Commit b48ae73](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) erfolgreich ausgeliefert. Die drei Startdateien stimmten jeweils nach Vereinheitlichung der Zeilenenden mit dem lokalen Paket überein. Für die neueste Ausgabe den [Pages-Lauf des Versionscommits](https://github.com/JakobSawazki/WebLab/actions/workflows/pages.yml) kontrollieren.
 
 **Wartungshinweis** aus dem erfolgreichen Pages-Lauf vom 29.12.2026. GitHub meldet für mehrere ältere Veröffentlichungsaktionen noch Node 20 als Ziel und führt sie mit Node 24 aus. Beim nächsten Wartungstermin die Versionen der Actions prüfen. Die Warnung betrifft die Veröffentlichung und hat keine Auswirkung auf den Dateistart der Lernenden.
 

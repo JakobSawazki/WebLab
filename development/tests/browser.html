@@ -1109,6 +1109,14 @@
     assert(gateDoc.querySelector('#lessonPager a[href="#lesson/l15"]') &&
       gateDoc.querySelector('#lessonPager button:disabled[aria-label="Keine weitere Einheit"]'),
       "Kopfnavigation: letzte Einheit hat einen Rückpfeil, aber keinen nächsten Schritt");
+    await gateGo("#training/4a");
+    const devArea = gateDoc.querySelector("[data-train-editor=html]");
+    devArea.value = "<p>Ein Test</p>";
+    devArea.dispatchEvent(new Event("input", { bubbles:true }));
+    gateDoc.getElementById("trainingCheck").click();
+    assert(localStorage.getItem(STORAGE_KEY) === beforeDeveloperMode,
+      "Das Training in der Entwicklungsvorschau verändert keinen Lernstand");
+    await gateGo("#lesson/l16");
     gateDoc.getElementById("profileButton").click();
     profileNameInput.dispatchEvent(new gateWin.KeyboardEvent("keydown", {
       key: "Alt", code: "AltRight", altKey: true, ctrlKey: true, bubbles: true,
@@ -1306,7 +1314,91 @@
         !gateFrame.contentDocument.querySelector("#htmlEditor"),
       "Einheit 03 bleibt nach nur einem Abschluss gesperrt",
     );
+    await gateGo("#training/1a");
+    assert(!gateFrame.contentDocument.querySelector("[data-train-editor]") &&
+      gateFrame.contentDocument.querySelector("main").textContent.includes("Training noch gesperrt"),
+      "Etappentraining ist auch per Direktlink noch gesperrt");
     gateFrame.remove();
+
+    const trainingState = blank();
+    trainingState.completed = lessons.map((l) => l.id);
+    trainingState.drafts.l3 = {html:"Mein Klassenprojekt",css:""};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trainingState));
+    const trainingFrame = document.createElement("iframe");
+    trainingFrame.style.cssText = "width:360px;height:800px;border:0";
+    const trainingLoaded = new Promise((resolve) => (trainingFrame.onload = resolve));
+    trainingFrame.src = "/#path";
+    document.body.append(trainingFrame);
+    await trainingLoaded;
+    const trainDoc = trainingFrame.contentDocument;
+    const train = (selector) => trainDoc.querySelector(selector);
+    const gotoTask = async (key) => {
+      trainingFrame.contentWindow.location.hash = "#training/" + key;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    };
+    const trainInput = (field, text) => {
+      const area = train("[data-train-editor=" + field + "]");
+      area.value = text;
+      area.dispatchEvent(new Event("input", {bubbles:true}));
+    };
+    const trainingLinks = [...trainDoc.querySelectorAll(".training-link")].map((a) => a.hash.split("/")[1]);
+    assert(trainingLinks.length === 8, "Nach vier Etappen sind acht Trainingsaufgaben erreichbar");
+    for (const key of trainingLinks) {
+      await gotoTask(key);
+      assert(train("[data-train-editor=html]")?.value === "" &&
+        train(".training iframe").getAttribute("sandbox") === "" &&
+        trainDoc.documentElement.scrollWidth <= trainingFrame.clientWidth + 1,
+        key + " · leerer Editor, geschützte Vorschau und schmaler Bildschirm");
+      train("#trainingCheck").click();
+      assert(!train("#trainingHelp").hidden && train("#trainingTip").hidden &&
+        train("#trainingThought").hidden && train("#trainingHint").hidden &&
+        !train("#trainingGoals [data-result=ok]"), key + " · leere Eingabe und keine vorweggenommene Lösung");
+      train("#trainingThink").click();
+      assert(!train("#trainingThought").hidden && !train("#trainingTip").hidden &&
+        train("#trainingHint").hidden, key + " · zuerst nur die Denkfrage");
+      train("#trainingTip").click();
+      assert(!train("#trainingHint").hidden && train("#trainingHint").textContent.length > 10,
+        key + " · konkreter Tipp auf Wunsch");
+      if (key === "1a") {
+        trainInput("html", "<h1>Pflanzaktion");
+        train("#trainingCheck").click();
+        assert(!train("#trainingGoals [data-result=ok]"), "Ein fehlendes End-Tag bleibt sichtbar");
+        trainInput("html", "<h1>Pflanzaktion</h1>");
+        assert(train("#trainingHelp").hidden, "Änderungen blenden überholte Tipps aus");
+        train("#trainingCheck").click();
+        assert(train("#trainingGoals li:first-child").dataset.result === "ok", "Richtige Teilaufgabe erkannt");
+      }
+      if (key === "2b") {
+        trainInput("html", "<table><caption>Ernte</caption><tr><td>Bohnen</td><td>12</td></tr><tr><td>Radieschen</td><td>3</td></tr></table>");
+        train("#trainingCheck").click();
+        assert(train("#trainingGoals li:last-child").dataset.result !== "ok", "Falsche Erntemengen bleiben offen");
+      }
+      if (key === "3a") {
+        train("[data-train-file=css]").click();
+        trainInput("css", ".hinweis {color:teal}");
+        train("#trainingCheck").click();
+        assert(!train(".training iframe").srcdoc.includes("teal"), "Fehlende CSS-Verknüpfung wird im Training nicht ergänzt");
+        train("[data-train-file=html]").click();
+        trainInput("html", '<head><link rel="stylesheet" href="style.css"></head>');
+        train("#trainingCheck").click();
+        assert(train(".training iframe").srcdoc.includes("teal"), "Nur verknüpftes CSS wirkt im Training");
+      }
+      if (key === "4a") {
+        trainInput("html", '<h1>Test</h1><a href="index.html">Zurück</a>');
+        train("#trainingCheck").click();
+        assert(!train("#trainingGoals li:nth-child(4)[data-result=ok]") &&
+          !train("#trainingGoals li:last-child[data-result=ok]"), "Rücklink und Überschrift gehören auf die Kontaktseite");
+        train("[data-train-file=contact]").click();
+        trainInput("contact", "<h1>Kontakt</h1>");
+      }
+    }
+    await gotoTask("4a");
+    const trainingStored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    assert(train("[data-train-editor=contact]").value === "<h1>Kontakt</h1>" &&
+      trainingStored.training["3a"].css === ".hinweis {color:teal}" &&
+      trainingStored.drafts.l3.html === "Mein Klassenprojekt" &&
+      trainingStored.completed.length === lessons.length, "Training bleibt getrennt gespeichert, alle Abschlüsse bleiben erhalten");
+    trainingFrame.remove();
     const practiceState = blank();
     practiceState.completed = ["l1", "l2"];
     practiceState.drafts.l1 = {

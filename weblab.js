@@ -284,7 +284,7 @@ return {learningPathArtwork,phaseArtwork,lessonArtwork};
 "content.js": function(require) {
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 const { extensions } = require("extensions.js");
-const VERSION = "1.63.0";
+const VERSION = "1.64.0";
 const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -863,6 +863,7 @@ return {VERSION,groups,labStarter,lessons,byId};
 // Add new releases at the top, with the most recent version first.
 const versionHistory = [
   ["2026-12-29", [
+    ["1.64.0", "Ohne Vorlage üben", "Nach jeder Etappe erwarten dich zwei freiwillige Aufgaben mit leerem Editor und eigener Vorschau. Prüfe deinen Versuch, hole dir bei Bedarf eine Denkfrage und einen Tipp und nimm deinen Code als ZIP mit. Deine Entwürfe im Lernpfad bleiben getrennt."],
     ["1.63.0", "Weiterlernen und den eigenen Code mitnehmen", "Nach einer Pause bringt dich WebLab zur nächsten offenen Aufgabe. Die Vorschau zeigt deinen Tab-Titel. Prüfe Sprungziele, Unterseiten und die Verbindung zu style.css. Deine Dateien behalten beim Speichern den Code aus dem Editor."],
     ["1.62.0", "HTML ausprobieren und Fehler selbst finden", "Vergleiche in den Einheiten 01 bis 09 kleine Änderungen am Code mit der Browseransicht. Die Werkstatt zeigt dir in jeder Einheit einen nächsten Schritt. Nach der Prüfung kommst du direkt zur passenden Datei zurück. WebLab erkennt auch fehlende End-Tags, vergessene Bildbeschreibungen und fehlende Rücklinks."],
   ]],
@@ -1429,6 +1430,7 @@ const guidance = {
 return {guidance};
 },
 "state.js": function(require) {
+const { trainings, trainingFields, TRAINING_LIMIT } = require("training-sets.js");
 const { lessons, byId } = require("content.js");
 const { nagoldRows } = require("nagold.js");
 const { normalizePages, MAX_PAGES, HTML_MAX, CSS_MAX } = require("pages.js");
@@ -1441,6 +1443,7 @@ const BACKUP_MAX_BYTES =
 const blank = () => ({
   profile: { name: "", className: "" },
   drafts: {},
+  training: {},
   completed: [],
   completedAt: {},
   checks: {},
@@ -1478,6 +1481,15 @@ function normalize(raw) {
       Number.isFinite(Date.parse(raw.completedAt[l.id]))
     )
       s.completedAt[l.id] = new Date(raw.completedAt[l.id]).toISOString();
+  }
+  for (const task of trainings) {
+    const draft = raw.training?.[task.key];
+    if (record(draft)) {
+      s.training[task.key] = Object.fromEntries(
+        trainingFields(task).map((field) => [field, clip(draft[field], TRAINING_LIMIT)]),
+      );
+      if (draft.solved === true) s.training[task.key].solved = true;
+    }
   }
   if (record(raw.drafts?.lab)) {
     s.drafts.lab = {
@@ -1621,6 +1633,391 @@ function load(storage) {
 }
 
 return {STORAGE_KEY,BACKUP_MAX_BYTES,blank,validProfile,normalize,migrateOld,importBackup,exportBackup,xp,nagold,lessonAccess,complete,load};
+},
+"training-sets.js": function(require) {
+// Short, independent classroom tasks. Each criterion has a question and a more concrete cue.
+const goal = (label, check, thought, hint, file = check.cssSelector ? "css" : "html") =>
+  ({ label, check, thought, hint, file });
+const title = (text) => goal(`Hauptüberschrift „${text}“`,
+  {selector:"h1", pair:"h1", classText:[text]},
+  "Welches Element nennt das Thema der ganzen Seite?",
+  "Umschließe die Überschrift mit <h1> und </h1>.");
+const cssFile = goal("style.css im Kopf von index.html verknüpfen", { stylesheet:true },
+  "Wo liest der Browser, welche Datei die Darstellung bestimmt?",
+  'Im head braucht das link-Element rel="stylesheet" und href="style.css".');
+const intro = goal("Beschreibe das Angebot der Garten-AG in einem Absatz im Hauptbereich. Schreibe mindestens 20 Zeichen.",
+  {selector:"main p", text:20}, "Welcher Bereich enthält den Hauptinhalt?",
+  "Schreibe zwischen <main> und </main> einen Absatz mit p.");
+// Keep headings and results with their own caption, even if another table is present.
+function harvest(doc) {
+  return [...doc.querySelectorAll("table")].find((table) => table.caption?.textContent.trim() === "Ernte");
+}
+function harvestRows(doc) {
+  return [...(harvest(doc)?.rows || [])].filter((row) => row.cells.length === 2);
+}
+const twoColumns = goal("Zwei beschriftete Spaltenköpfe in einer Zeile mit passendem scope",
+  {test: (doc) => harvestRows(doc).some((row) =>
+    [...row.cells].every((cell) => cell.matches('th[scope="col"]') && cell.textContent.trim()))},
+  "Welche Zellen beschreiben, was in den Spalten steht?",
+  'Verwende zweimal <th scope="col"> in derselben Tabellenzeile.');
+const padding = goal("Gib .karte einen Innenabstand.",
+  {cssSelector:".karte",property:"padding"}, "Welcher Abstand liegt zwischen Inhalt und Rahmen?",
+  "Die Eigenschaft heißt padding. Gib eine Zahl mit Einheit an, etwa 1rem.");
+
+const trainings = [
+  {
+    key: "1a", name: "Einladung zur Pflanzaktion", minutes: 5,
+    task: "Schreibe nur den sichtbaren Teil der Einladung für die Garten-AG. Setze alle End-Tags selbst.",
+    goals: [
+      title("Pflanzaktion"),
+      goal("Hebe in einem Absatz „Mittwoch“ als besonders wichtig hervor.", {selector:"p strong", pair:"strong", classText:["Mittwoch"]},
+        "Wo endet der wichtige Teil innerhalb des Satzes?", "Setze das Wort allein in strong. Schließe strong vor dem End-Tag des Absatzes."),
+      goal("Darunter eine Unterüberschrift „Treffpunkt“", {selector:"p + h2", pair:"h2", classText:["Treffpunkt"]},
+        "Welche Ebene folgt unter einer h1?", "Setze direkt nach dem Absatz ein h2-Element."),
+      goal("Direkt unter „Treffpunkt“ ein Absatz mit mindestens acht Zeichen", {selector:"h2 + p", text:8, pair:"p"},
+        "Wie beginnt nach der Überschrift ein eigener Gedanke?", "Verwende ein p-Element direkt nach der h2 und schließe alle Absätze."),
+    ],
+    explain: "Zeige, welche beiden Tags innerhalb eines anderen Elements liegen. Warum schließt du das innere zuerst?",
+  },
+  {
+    key: "1b", name: "Die Saatgutbörse im Browser", minutes: 8,
+    task: "Erstelle eine ganze deutschsprachige HTML-Datei. Der Tab und die sichtbare Überschrift bekommen unterschiedliche Texte.",
+    goals: [
+      goal("Beginne mit der HTML-Dokumenttypangabe.", {doctype:true}, "Was gehört vor das html-Element?", "Die erste Zeile lautet <!doctype html>."),
+      goal("Umschließe das Dokument mit html und kennzeichne die Sprache Deutsch.", {selector:'html[lang="de"]',pair:"html"},
+        "Wo wird die Sprache der Seite angegeben?", 'Setze lang="de" ins öffnende html-Tag und schließe html ganz am Ende.'),
+      goal("Zeichensatz UTF-8 im Kopf", {selector:'head meta[charset="utf-8"]'},
+        "Wie erfährt der Browser, wie er das ö lesen soll?", 'Im head hilft <meta charset="utf-8">.'),
+      goal("Tab-Titel „Garten-AG“ im Kopf", {selector:"head title", pair:"title", within:"head", classText:["Garten-AG"]},
+        "Wo stehen Angaben, die nicht auf der Seite erscheinen?", "Setze title in head und schreibe beide End-Tags."),
+      goal("Hauptüberschrift „Saatgutbörse“ im sichtbaren Bereich", {selector:"body h1", pair:"h1", within:"body", classText:["Saatgutbörse"]},
+        "In welches Element kommt die eigentliche Seite?", "Umschließe deine h1 mit dem body-Element. Der body folgt nach </head>."),
+    ],
+    explain: "Was musst du ändern, wenn im Browser-Tab „Frühling“ stehen soll, auf der Seite aber weiter „Saatgutbörse“?",
+  },
+  {
+    key: "2a", name: "Vom Material zum Ablauf", minutes: 7,
+    task: "Bereite eine kleine Anleitung für die Aussaat vor. Besucher sollen direkt zur Schrittfolge springen können.",
+    goals: [
+      goal("Sprunglink mit lesbarem Text zum Ziel ablauf", {selector:'a[href="#ablauf"]',text:3},
+        "Woran erkennt der Browser einen Sprung auf derselben Seite?", 'Setze die Raute vor ablauf im Wert von href.'),
+      goal("Drei Materialien in einer Liste mit Punkten", {selector:"ul > li",count:3,sameParent:true,text:2},
+        "Ist die Reihenfolge der Materialien wichtig?", "Schreibe drei li-Elemente direkt in eine gemeinsame ul."),
+      goal("Unterüberschrift als eindeutiges Sprungziel ablauf", {selector:"h2#ablauf",pair:"h2",uniqueId:"ablauf",text:3},
+        "Welche Angabe verbindet die Überschrift mit dem Link?", 'Im Start-Tag der h2 steht id="ablauf" ohne Raute.'),
+      goal("Drei Arbeitsschritte in einer nummerierten Liste", {selector:"ol > li",count:3,sameParent:true,text:2},
+        "Was macht der Browser bei einer geordneten Liste selbst?", "Schreibe die drei Schritte als einzelne li-Elemente in eine ol."),
+    ],
+    explain: "Erkläre an deinem Code, wo die Raute steht und wo du sie weglässt.",
+  },
+  {
+    key: "2b", name: "Unsere Ernte vergleichen", minutes: 7,
+    task: "Lege eine Tabelle mit zwei Spalten an. Notiere die Pflanze und die Anzahl der Körbe. Die AG hat drei Körbe Bohnen und zwei Körbe Radieschen geerntet.",
+    goals: [
+      goal("Eine Tabelle mit der Beschriftung „Ernte“", {test: (doc) => !!harvest(doc)},
+        "Was beschreibt die ganze Tabelle?", "Setze caption direkt nach dem Start-Tag der Tabelle."),
+      twoColumns,
+      goal("Je eine Datenzeile für Bohnen und Radieschen mit der passenden Anzahl Körbe", {test: (doc) => {
+        const rows = harvestRows(doc).filter((row) => [...row.cells].every((c) => c.localName === "td"));
+        return [["Bohnen", /\b(3|drei)\b/i], ["Radieschen", /\b(2|zwei)\b/i]].every(([plant, amount]) =>
+          rows.some(({cells}) => [...cells].some((cell, i) =>
+            cell.textContent.trim().toLowerCase() === plant.toLowerCase() && amount.test(cells[1-i].textContent))));
+      }},
+        "Was steht nebeneinander und was untereinander?", "Schreibe pro Zeile den Namen in eine td-Zelle und die Anzahl in eine zweite. Prüfe, ob die Zahlen zur richtigen Pflanze gehören."),
+    ],
+    explain: "Lies eine Datenzeile mit den passenden Spaltenüberschriften vor. Was würde ohne die Kopfzeile fehlen?",
+  },
+  {
+    key: "3a", name: "Zwei Hinweise hervorheben", minutes: 8,
+    task: "Erstelle eine Infoseite zum Gießdienst. Wechsle zwischen HTML und CSS. Beide Hinweise sollen dieselbe Gestaltung haben.",
+    goals: [
+      title("Gießdienst"),
+      goal("Zwei Absätze mit der gemeinsamen Klasse hinweis", {selector:"p.hinweis",count:2,text:3},
+        "Welche Kennzeichnung darf mehrmals vorkommen?", 'Gib jedem Absatz class="hinweis" mit.'),
+      cssFile,
+      goal("Eine Schriftfarbe für .hinweis", {cssSelector:".hinweis",property:"color"},
+        "Wie wählst du eine Klasse im CSS aus?", "Schreibe den Punkt vor hinweis. In die geschweiften Klammern gehört color mit einem Farbwert."),
+      goal("Eine Schriftfamilie für body", {cssSelector:"body",property:"font-family"},
+        "Welche Schrift sollen beide Hinweise erben?", "Gib in der body-Regel eine font-family mit Ersatzschrift an."),
+    ],
+    explain: "Ändere die Farbe an einer Stelle. Warum reagieren beide Hinweise?",
+  },
+  {
+    key: "3b", name: "Eine Karte für das Kräuterbeet", minutes: 8,
+    task: "Gestalte einen Bereich mit gut erkennbaren Grenzen. Probiere nach der Prüfung verschiedene Abstände aus.",
+    goals: [
+      goal("Ein Abschnitt der Klasse karte mit mindestens zehn Zeichen Text", {selector:"section.karte",text:10},
+        "Wie fasst du eine Überschrift und einen Satz zusammen?", 'Schreibe im Start-Tag der section class="karte".'),
+      cssFile, padding,
+      goal("Ein Rahmen für .karte", {cssSelector:".karte",property:"border"},
+        "Welche drei Angaben bestimmen einen sichtbaren Rahmen?", "Gib für border eine Breite, einen Stil wie solid und eine Farbe an."),
+      goal("Ein Außenabstand für .karte", {cssSelector:".karte",property:"margin"},
+        "Wie trennst du die Karte von anderen Bereichen?", "Verwende margin und eine Länge mit Einheit."),
+    ],
+    explain: "Erhöhe nur den Innenabstand. Zeige am Rahmen, was sich anders verhält als bei einem größeren Außenabstand.",
+  },
+  {
+    key: "4a", name: "Hin und zurück", minutes: 10,
+    task: "Die Garten-AG braucht zwei verknüpfte Seiten. Verwende für die Übung erfundene Angaben. Schreibe keine privaten Kontaktdaten.",
+    goals: [
+      goal("Auf der Startseite eine Hauptüberschrift im Kopfbereich", {selector:"header h1",pair:"h1",text:3},
+        "Welcher Bereich begrüßt Besucher?", "Die sichtbare h1 gehört in header. Im head stehen Angaben für den Browser."),
+      goal("In der Navigation ein Link zu kontakt.html", {selector:"nav a[href]",target:"kontakt.html",text:3},
+        "Welche Datei liegt neben index.html?", "Setze das a-Element in nav. Gib als href nur den Dateinamen der zweiten Seite an."),
+      intro,
+      goal("Auf der Kontaktseite eine eigene Hauptüberschrift", {selector:"h1",pair:"h1",text:3},
+        "Woran sehen Besucher, auf welcher Seite sie gerade sind?", "Wechsle zu kontakt.html und schreibe dort eine h1.", "contact"),
+      goal("Auf der Kontaktseite einen Rücklink zu index.html setzen", {selector:"a[href]",target:"index.html",text:3},
+        "Wo soll ein Klick auf „Zurück“ hinführen?", "Verlinke in kontakt.html die Datei index.html mit einem verständlichen Text.", "contact"),
+    ],
+    explain: "Entpacke dein ZIP und öffne index.html im Browser. Teste den Hin- und Rückweg. Was passiert, wenn du eine der Dateien umbenennst?",
+  },
+  {
+    key: "4b", name: "Die Seite vor der Freigabe prüfen", minutes: 10,
+    task: "Erstelle für die Garten-AG einen kurzen Bericht. Dokumentiere nur Tests, die du selbst durchgeführt hast.",
+    goals: [
+      title("Gartenbericht"), intro,
+      goal("Ein aufklappbarer Abschnitt mit dem Titel „Meine Tests“", {selector:"details > summary",classText:["Meine Tests"]},
+        "Welches Element zeigt einen Inhalt erst beim Öffnen?", "Der Titel gehört in ein summary direkt innerhalb von details."),
+      goal("Darin zwei nummerierte Testergebnisse mit je mindestens 15 Zeichen", {test: (doc) =>
+        [...doc.querySelectorAll("details ol")].some((list) =>
+          list.closest("details").querySelector(":scope > summary")?.textContent.trim() === "Meine Tests" &&
+          [...list.children].filter((item) => item.matches("li") && item.textContent.trim().length >= 15).length >= 2)},
+        "Hast du zum Beispiel den Tab-Titel und die schmale Ansicht geprüft?", "Verwende innerhalb von details eine ol und schreibe jedes Ergebnis in ein li."),
+      goal("Eine Quellenangabe als Absatz im Fußbereich mit mindestens 15 Zeichen", {selector:"footer p",text:15},
+        "Von wem stammen die verwendeten Texte?", "Schreibe in footer einen Absatz zur Herkunft deiner Inhalte."),
+    ],
+    explain: "Klappe deine Ergebnisse auf. Erkläre deinem Partner einen Test so genau, dass er ihn wiederholen kann.",
+  },
+];
+
+const TRAINING_LIMIT = 12000;
+function trainingFields(training) {
+  return ["html", "contact", "css"].filter((file) => training.goals.some((g) => g.file === file));
+}
+
+return {trainings,TRAINING_LIMIT,trainingFields};
+},
+"training.js": function(require) {
+const { lessons } = require("content.js");
+const { trainings, TRAINING_LIMIT, trainingFields } = require("training-sets.js");
+const { checkLesson, preview } = require("checks.js");
+const { linksStylesheet } = require("pages.js");
+const { bindCodeEditor } = require("editor.js");
+const { esc } = require("html.js");
+const { icon } = require("icons.js");
+const filenames = { html: "index.html", contact: "kontakt.html", css: "style.css" };
+
+function canTrain(phase, state) {
+  return lessons.some((l) => l.group === phase - 1) &&
+    lessons.every((l) => l.group >= phase || state.completed.includes(l.id));
+}
+
+function trainingInvite(phase, state, dev) {
+  if (!dev && !canTrain(phase, state))
+    return `<p class="training-lock">${icon("lock")} Nach Etappe ${phase} kannst du hier zwei Aufgaben ohne Vorlage lösen.</p>`;
+  const links = trainings.filter((t) => t.key.startsWith(String(phase))).map((t) => {
+    const saved = state.training[t.key];
+    const started = trainingFields(t).some((field) => saved?.[field]?.trim());
+    const status = saved?.solved ? "✓ Gelöst" : started ? "Weiterarbeiten" : t.minutes + " Min.";
+    return `<a class="training-link" href="#training/${t.key}">
+      <span><small>${t.key.toUpperCase()} · ${status}</small>${esc(t.name)}</span>${icon("arrow")}</a>`;
+  });
+  return `<aside class="panel training-invite" aria-label="Freiwilliges Training für Etappe ${phase}">
+    <div><h3>Ohne Vorlage üben</h3><span class="muted">Freiwillig · getrennt vom Projekt</span></div>
+    ${links.join("")}</aside>`;
+}
+
+function trainingView(t, dev) {
+  const fields = trainingFields(t);
+  return `<section class="training" aria-labelledby="trainingTitle">
+    <div class="training-nav">
+      <a href="#path">${icon("arrow-left")} Lernpfad</a>
+      <span>Etappe ${t.key[0]} · Aufgabe ${t.key[1].toUpperCase()} · ca. ${t.minutes} Min.</span>
+    </div>
+    <h2 id="trainingTitle">${esc(t.name)}</h2>
+    <p>${esc(t.task)}</p>
+    ${dev ? '<p class="teacher-note">Entwicklermodus · Änderungen im Training werden nicht gespeichert.</p>' : ""}
+    <div class="training-layout">
+      <div class="training-brief">
+        <h3>Dein Auftrag</h3>
+        <ol id="trainingGoals">${t.goals.map((g, i) =>
+          `<li><span class="goal-mark" aria-hidden="true">${i + 1}</span><span>${esc(g.label)}</span></li>`).join("")}</ol>
+      </div>
+      <div class="training-work">
+        <div class="training-files">
+          ${fields.length === 1 ? `<strong>${icon("code")} Code · index.html</strong>` :
+            fields.map((f) => `<button type="button" class="button secondary" data-train-file="${f}" aria-controls="pane-${f}" aria-pressed="${f === "html"}">${filenames[f]}</button>`).join("")}
+        </div>
+        ${fields.map((f) => `<div id="pane-${f}" ${f === "html" ? "" : "hidden"}>
+          <div class="code-surface">
+            <pre class="line-numbers" aria-hidden="true"></pre>
+            <textarea class="code" aria-label="Training · ${filenames[f]}" aria-describedby="trainingKeys" data-train-editor="${f}" placeholder="${f === "css" ? "Schreibe hier dein CSS." : "Schreibe hier dein HTML."}" maxlength="${TRAINING_LIMIT}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+          <div class="editor-position"></div>
+        </div>`).join("")}
+      </div>
+      <div class="training-preview">
+        <div class="training-tab">${icon("browser")}<strong>Vorschau</strong><span></span></div>
+        <iframe sandbox="" title="Vorschau der Trainingsaufgabe" referrerpolicy="no-referrer"></iframe>
+        ${fields.includes("css") ? '<small id="trainingCSS"></small>' : ""}
+        ${fields.includes("contact") ? '<small>Wechsle die Seite oben im Editor. Teste beide Links im entpackten ZIP.</small>' : ""}
+      </div>
+      <div class="training-review">
+        <div class="actions">
+          <button type="button" class="button" id="trainingCheck">${icon("check")} Prüfen</button>
+          <span role="status" id="trainingResult">Probiere es zuerst selbst. Nach der Prüfung kannst du Tipps abrufen.</span>
+        </div>
+        <div id="trainingHelp" hidden>
+          <strong id="trainingFocus"></strong>
+          <div class="actions">
+            <button type="button" class="button secondary" id="trainingThink" aria-expanded="false" aria-controls="trainingThought">1. Denkfrage</button>
+            <button type="button" class="button secondary" id="trainingTip" aria-expanded="false" aria-controls="trainingHint" hidden>2. Tipp</button>
+            <button type="button" class="button secondary" id="trainingEdit"></button>
+          </div>
+          <p id="trainingThought" hidden></p>
+          <p id="trainingHint" hidden></p>
+        </div>
+        <div id="trainingDone" hidden>
+          <h3>Erkläre dein Ergebnis</h3><p>${esc(t.explain)}</p>
+          ${t.key.endsWith("a") ? `<a href="#training/${t.key[0]}b">Aufgabe B öffnen ${icon("arrow")}</a>` : '<a href="#path">Zurück zum Lernpfad</a>'}
+        </div>
+      </div>
+    </div>
+    <div class="training-bottom">
+      <button type="button" class="button secondary" id="trainingZip">${icon("download")} Übung als ZIP</button>
+      <small id="trainingKeys">Tab rückt ein. Mit Esc und dann Tab verlässt du den Editor. Dein Projekt bleibt unverändert.</small>
+    </div>
+  </section>`;
+}
+
+const parse = (s) => new DOMParser().parseFromString(s, "text/html");
+
+function evaluate(t, draft) {
+  // Check the two pages separately. A title in index.html cannot satisfy kontakt.html.
+  const results = new Map();
+  for (const page of ["html", "contact"]) {
+    const goals = t.goals.filter((g) => (g.file === "contact") === (page === "contact"));
+    if (!goals.length) continue;
+    const doc = parse(draft[page]);
+    const criteria = goals.filter((g) => !g.check.test).map((g) => g.check);
+    const checks = checkLesson({ criteria }, draft[page], draft.css || "", () => doc);
+    for (const g of goals) {
+      const result = g.check.test ? {passed: g.check.test(doc)} : checks.shift();
+      results.set(g, { ...result, passed: result.passed && !result.compare });
+    }
+  }
+  return t.goals.map((g) => results.get(g));
+}
+
+function bindTraining(t, saved, persist, exportFiles) {
+  const root = document.querySelector(".training");
+  const find = (s) => root.querySelector(s);
+  const fields = trainingFields(t);
+  const draft = Object.fromEntries(fields.map((f) => [f, saved?.[f] || ""]));
+  const editors = {}, marks = [...root.querySelectorAll(".goal-mark")];
+  const buttons = [...root.querySelectorAll("[data-train-file]")];
+  const help = find("#trainingHelp"), done = find("#trainingDone"), result = find("#trainingResult");
+  const think = find("#trainingThink"), tip = find("#trainingTip");
+  const thought = find("#trainingThought"), hint = find("#trainingHint");
+  let active = "html", checked = false, timer;
+
+  function refresh() {
+    clearTimeout(timer);
+    if (!root.isConnected) return;
+    const field = active === "contact" ? "contact" : "html";
+    const doc = parse(draft[field]);
+    const linked = linksStylesheet(doc);
+    find(".training-tab span").textContent = doc.title.trim() || filenames[field];
+    find("iframe").srcdoc = draft[field].trim()
+      ? preview(draft[field], linked ? draft.css || "" : "")
+      : preview('<p>Hier erscheint deine Seite, sobald du HTML eingibst.</p>', "p{font:1rem/1.5 system-ui;color:#475569;margin:1.2rem}");
+    if (fields.includes("css")) find("#trainingCSS").textContent = linked
+      ? "style.css ist verknüpft." : "Die Vorschau verwendet CSS erst nach dem Verknüpfen.";
+  }
+
+  function select(file) {
+    active = file;
+    for (const f of fields) find("#pane-" + f).hidden = f !== file;
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.trainFile === file));
+    refresh();
+    editors[file].focus();
+  }
+
+  function resetResults() {
+    if (!checked) return;
+    checked = false;
+    done.hidden = help.hidden = true;
+    result.textContent = "Code geändert. Prüfe deinen neuen Stand.";
+    marks.forEach((mark, i) => {
+      mark.textContent = i + 1;
+      mark.parentElement.removeAttribute("data-result");
+    });
+  }
+
+  for (const f of fields) {
+    const pane = find("#pane-" + f);
+    const editor = editors[f] = pane.querySelector("textarea");
+    editor.value = draft[f];
+    bindCodeEditor(editor, pane.querySelector("pre"), pane.querySelector(".editor-position"));
+    editor.addEventListener("input", () => {
+      draft[f] = editor.value;
+      persist({ ...draft });
+      resetResults();
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 180);
+    });
+  }
+  for (const b of buttons) b.onclick = () => select(b.dataset.trainFile);
+  find("#trainingZip").onclick = () => exportFiles(Object.fromEntries(fields.map((f) => [filenames[f], draft[f]])));
+  think.onclick = () => {
+    thought.hidden = !thought.hidden;
+    think.setAttribute("aria-expanded", String(!thought.hidden));
+    tip.hidden = false;
+  };
+  tip.onclick = () => {
+    hint.hidden = !hint.hidden;
+    tip.setAttribute("aria-expanded", String(!hint.hidden));
+  };
+  function check(interactive) {
+    refresh();
+    checked = true;
+    const checks = evaluate(t, draft);
+    const open = checks.findIndex((c) => !c.passed);
+    marks.forEach((mark, i) => {
+      mark.textContent = checks[i].passed ? "✓" : i + 1;
+      mark.parentElement.dataset.result = checks[i].passed ? "ok" : i === open ? "next" : "open";
+    });
+    const passed = checks.filter((c) => c.passed).length;
+    help.hidden = open === -1;
+    done.hidden = !help.hidden;
+    if (open === -1) {
+      if (interactive) persist({ ...draft, solved: true });
+      result.textContent = "Alle " + passed + " Kriterien erfüllt. Vergleiche die Vorschau mit deinem Auftrag.";
+    } else {
+      const g = t.goals[open], file = filenames[g.file];
+      result.textContent = `${passed} von ${checks.length} erfüllt. Weiter mit Punkt ${open + 1} in ${file}.`;
+      find("#trainingFocus").textContent = g.label;
+      thought.hidden = hint.hidden = tip.hidden = true;
+      for (const b of [think, tip]) b.setAttribute("aria-expanded", "false");
+      thought.textContent = g.thought;
+      hint.textContent = checks[open].tip || checks[open].compare || g.hint;
+      const edit = find("#trainingEdit");
+      edit.textContent = "Zu " + file;
+      edit.onclick = () => {
+        select(g.file);
+        const at = checks[open].at;
+        if (at != null) editors[g.file].setSelectionRange(at, at);
+      };
+    }
+    if (interactive) find(".training-review").scrollIntoView({ block: "nearest" });
+  }
+  find("#trainingCheck").onclick = () => check(true);
+  if (saved?.solved) check(false);
+  else refresh();
+}
+
+return {canTrain,trainingInvite,trainingView,bindTraining};
 },
 "nagold.js": function(require) {
 const { byId } = require("content.js");
@@ -3733,7 +4130,7 @@ function bindCodeEditor(textarea, gutter, status) {
     const before = textarea.value.slice(0, textarea.selectionStart);
     const row = before.split("\n").length;
     const column = before.length - before.lastIndexOf("\n");
-    status.textContent = `Zeile ${row}, Spalte ${column} · ${lines} Zeilen · UTF-8 beim Export`;
+    status.textContent = `Zeile ${row}, Spalte ${column} · ${lines} ${lines === 1 ? "Zeile" : "Zeilen"} · UTF-8 beim Export`;
     gutter.scrollTop = textarea.scrollTop;
   }
   textarea.addEventListener("scroll", () => {
@@ -5647,6 +6044,8 @@ const { versionHistory } = require("version-history.js");
 const { bindDisplayOptions } = require("display.js");
 const { bindSidebarDivider } = require("sidebar.js");
 const { glossary } = require("glossary.js");
+const { trainings } = require("training-sets.js");
+const { canTrain, trainingInvite, trainingView, bindTraining } = require("training.js");
 const { hasWork, remainingTask } = require("continuation.js");
 const { compareView, bindCompare } = require("compare.js");
 const { guidance } = require("guidance.js");
@@ -6047,7 +6446,7 @@ function path() {
           `<section class="path-phase" aria-labelledby="path-phase-${i + 1}"><div class="panel chapter-plate"><div class="chapter-copy"><p class="eyebrow">Etappe ${i + 1} / ${groups.length} · ${i < 2 ? "BPE 2.1" : i === 2 ? "BPE 2.2" : "BPE 2.1–2.3"}</p><h2 id="path-phase-${i + 1}">${esc(g)}</h2><p>${phaseDescriptions[i]}</p><small>${lessons.filter((l) => l.group === i && state.completed.includes(l.id)).length} / ${lessons.filter((l) => l.group === i).length} abgeschlossen</small></div>${artworkImage(phaseArtwork[i])}</div><div class="cards">${lessons
             .filter((l) => l.group === i)
             .map(card)
-            .join("")}</div></section>`,
+            .join("")}</div>${trainingInvite(i + 1, state, developerMode)}</section>`,
       )
       .join("")
   );
@@ -6112,7 +6511,7 @@ function lessonView(l) {
   const done = state.completed.includes(l.id),
     first = l.id === "l1",
     extras = `${exercisePanel(l)}${lessonExtension(l)}${caseStudyPanel(l.id)}`;
-  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
+  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div>${done && lessons[lessons.indexOf(l) + 1]?.group !== l.group ? trainingInvite(l.group + 1, state, developerMode) : ""}<section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
 }
 // Reiter für index.html, alle Unterseiten und style.css.
 function fileTabs(d) {
@@ -6717,6 +7116,7 @@ function render(followRoute = false) {
   let focusedTarget = false;
   clearTimeout(timer);
   const route = location.hash.slice(1) || "home",
+    training = trainings.find((t) => route === "training/" + t.key),
     requestedLesson = route.startsWith("lesson/")
       ? byId(route.split("/")[1])
       : null,
@@ -6735,6 +7135,11 @@ function render(followRoute = false) {
       state.drafts[l.id] = startingDraft(state.drafts, l.id);
     title = l.title;
     html = lessonView(l);
+  } else if (training) {
+    title = "Ohne Vorlage üben";
+    html = developerMode || canTrain(Number(training.key[0]), state)
+      ? trainingView(training, developerMode)
+      : `<section class="panel"><h2>Training noch gesperrt</h2><p>Schließe zuerst alle Einheiten bis zum Ende von Etappe ${training.key[0]} ab.</p><a href="#path">Zum Lernpfad</a></section>`;
   } else if (route === "path") {
     title = "Dein Lernpfad";
     html = resumePanel(true) + path();
@@ -6790,11 +7195,18 @@ function render(followRoute = false) {
   document.querySelectorAll(".nav-item").forEach((a) => {
     const current =
       a.hash === location.hash ||
-      (requestedLesson && a.hash === "#path") ||
+      ((requestedLesson || training) && a.hash === "#path") ||
       (!location.hash && a.hash === "#home");
     if (current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  if (training && $("#trainingTitle")) {
+    bindTraining(training, state.training[training.key], (draft) => {
+      if (developerMode) return;
+      state.training[training.key] = draft;
+      save();
+    }, (files) => download(`WebLab-Training-${training.key}.zip`, zipFiles(files)));
+  }
   if ($("#htmlEditor")) bindStudio(l || byId("l1"));
   if (l) {
     bindCompare(l.id);

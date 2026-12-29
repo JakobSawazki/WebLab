@@ -2,6 +2,7 @@
 // Add new releases at the top, with the most recent version first.
 export const versionHistory = [
   ["2026-12-29", [
+    ["1.64.0", "Ohne Vorlage üben", "Nach jeder Etappe erwarten dich zwei freiwillige Aufgaben mit leerem Editor und eigener Vorschau. Prüfe deinen Versuch, hole dir bei Bedarf eine Denkfrage und einen Tipp und nimm deinen Code als ZIP mit. Deine Entwürfe im Lernpfad bleiben getrennt."],
     ["1.63.0", "Weiterlernen und den eigenen Code mitnehmen", "Nach einer Pause bringt dich WebLab zur nächsten offenen Aufgabe. Die Vorschau zeigt deinen Tab-Titel. Prüfe Sprungziele, Unterseiten und die Verbindung zu style.css. Deine Dateien behalten beim Speichern den Code aus dem Editor."],
     ["1.62.0", "HTML ausprobieren und Fehler selbst finden", "Vergleiche in den Einheiten 01 bis 09 kleine Änderungen am Code mit der Browseransicht. Die Werkstatt zeigt dir in jeder Einheit einen nächsten Schritt. Nach der Prüfung kommst du direkt zur passenden Datei zurück. WebLab erkennt auch fehlende End-Tags, vergessene Bildbeschreibungen und fehlende Rücklinks."],
   ]],

@@ -284,7 +284,7 @@ return {learningPathArtwork,phaseArtwork,lessonArtwork};
 "content.js": function(require) {
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 const { extensions } = require("extensions.js");
-const VERSION = "1.65.0";
+const VERSION = "1.66.0";
 const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -863,6 +863,7 @@ return {VERSION,groups,labStarter,lessons,byId};
 // Add new releases at the top, with the most recent version first.
 const versionHistory = [
   ["2026-12-29", [
+    ["1.66.0", "Mit der Code-Lupe und 16 Experimenten lernen", "Klicke in deinen Code, um HTML-Tags und Attribute zu verstehen oder die Treffer einer CSS-Regel zu sehen. In jeder Einheit kannst du zuerst vermuten, was der Browser zeigt, und dann zwei Varianten vergleichen. Beides ist freiwillig und kostet keine Punkte."],
     ["1.65.0", "Deine persönliche Lernbegleitung", "Wenn dasselbe Thema bei verschiedenen Versuchen offen bleibt, kannst du zwei kurze Codeaufgaben dazu lösen. Deinen Entwurf behältst du. Unter „Meine Notizen“ findest du offene Empfehlungen und kannst die Lernbegleitung pausieren oder die Hinweise löschen."],
     ["1.64.0", "Ohne Vorlage üben", "Nach jeder Etappe erwarten dich zwei freiwillige Aufgaben mit leerem Editor und eigener Vorschau. Prüfe deinen Versuch, hole dir bei Bedarf eine Denkfrage und einen Tipp und nimm deinen Code als ZIP mit. Deine Entwürfe im Lernpfad bleiben getrennt."],
     ["1.63.0", "Weiterlernen und den eigenen Code mitnehmen", "Nach einer Pause bringt dich WebLab zur nächsten offenen Aufgabe. Die Vorschau zeigt deinen Tab-Titel. Prüfe Sprungziele, Unterseiten und die Verbindung zu style.css. Deine Dateien behalten beim Speichern den Code aus dem Editor."],
@@ -3323,6 +3324,262 @@ function bindCompare(id) {
 
 return {compareView,bindCompare};
 },
+"predictions.js": function(require) {
+// Each pair changes one idea. All examples are small, local classroom
+// snippets, independent of the learner's editor and scores.
+const test = (question, choices, answer, first, second, transfer) =>
+  ({question, choices, answer, cases:[first, second], transfer});
+const sample = (label, html, why, css = "") => ({label, html, why, css});
+const seeds = "<p>Erde</p>\n<p>Samen</p>";
+const frame = '<div class="karte">Beet 1</div>';
+const tips = '<p class="tipp">Wasser</p>\n<div class="tipp">Erde</div>';
+const contact = '<nav><a href="kontakt.html">Kontakt</a></nav>\n<p><a href="beete.html">Beete</a></p>';
+const boxes = ".karte {\n  width: 140px;\n  padding: 10px;\n  border: 2px solid teal;";
+const media = '<video width="190" height="90" controls preload="metadata" src="assets/aussaat.webm">';
+const results = "<summary>Unsere Tests</summary>\n<p>Der Rücklink funktioniert.</p>\n</details>";
+
+const predictions = {
+  l1: test("Welcher Teil des Satzes erscheint fett?",
+    ["Nur „rote“", "„rote Bohnen“", "Der ganze Satz"], 0,
+    sample("Ein Wort", "<p>Wir säen <strong>rote</strong> Bohnen.</p>",
+      "Nach „rote“ endet strong. Das letzte Wort gehört noch zum Absatz, aber nicht mehr zur Hervorhebung."),
+    sample("Zwei Wörter", "<p>Wir säen <strong>rote Bohnen</strong>.</p>",
+      "Das End-Tag steht jetzt hinter „Bohnen“. Beide Wörter liegen zwischen den strong-Tags."),
+    "Zeige in deinem eigenen Satz, wo die Hervorhebung beginnt und endet."),
+  l2: test("Was steht ganz oben im Browser-Tab?",
+    ["Mitmachen", "Garten-AG", "Beide Texte"], 1,
+    sample("Erster Tab-Titel", "<head><title>Garten-AG</title></head>\n<body><h1>Mitmachen</h1></body>",
+      "Der Tab zeigt den Text aus title. Auf der Seite steht die Überschrift aus dem body."),
+    sample("Neuer Tab-Titel", "<head><title>Schulfest</title></head>\n<body><h1>Mitmachen</h1></body>",
+      "Nur der Tab hat seinen Namen gewechselt. Die h1 im body bleibt gleich."),
+    "Finde in deinem Entwurf beide Namen. Passen sie zu ihrer Aufgabe?"),
+  l3: test("Wie viele Absätze erzeugt diese Eingabe?",
+    ["Zwei Absätze", "Keinen Absatz", "Einen Absatz"], 2,
+    sample("Umbruch im Code", "<p>Erde\nSamen</p>",
+      "Der Zeilenumbruch im normalen HTML-Text wirkt hier wie ein Leerzeichen. Es gibt nur ein p-Element."),
+    sample("Zwei Absätze", seeds,
+      "Jetzt hat jeder Gedanke ein eigenes p-Element. Der Browser trennt die Absätze."),
+    "Schau auf die p-Tags in deinem Code. Wie viele Absätze erwartest du?"),
+  l4: test("Mit welcher Nummer beginnt der erste Schritt?",
+    ["1", "3", "Es gibt nur Punkte"], 1,
+    sample("Mit start", '<ol start="3">\n  <li>Säen</li>\n  <li>Gießen</li>\n</ol>',
+      "Das Attribut start gibt die erste Zahl vor. Der Browser zählt danach selbst weiter."),
+    sample("Ohne start", "<ol>\n  <li>Säen</li>\n  <li>Gießen</li>\n</ol>",
+      "Ohne diese Angabe beginnt die geordnete Liste normalerweise bei 1."),
+    "Wie würdest du nach vier bereits erledigten Schritten weiterzählen?"),
+  l5: test("Welcher Text steht auf der Seite zum Anklicken?",
+    ["kontakt.html", "href", "Schreib uns"], 2,
+    sample("Erster Linktext", '<a href="kontakt.html">Schreib uns</a>',
+      "Zwischen den Tags steht der sichtbare Text. In href steht die Zieldatei."),
+    sample("Anderer Linktext", '<a href="kontakt.html">Zur Garten-AG</a>',
+      "Das Ziel ist unverändert. Nur der sichtbare Linktext hat sich geändert."),
+    "Lies deine Linktexte ohne den restlichen Absatz. Ist klar, wohin sie führen?"),
+  l6: test("Wie breit wird der Beetplan hier angezeigt?",
+    ["90 Pixel", "180 Pixel", "Über die ganze Seite"], 0,
+    sample("Kleiner Plan", '<img src="assets/beetplan.png"\n     alt="Plan der zwei Beete" width="90">',
+      "width gibt die Breite an. Der Browser berechnet die passende Höhe aus dem Bildformat."),
+    sample("Größerer Plan", '<img src="assets/beetplan.png"\n     alt="Plan der zwei Beete" width="180">',
+      "Doppelte Breite, doppelte Höhe. Beide Ansichten laden dieselbe Bilddatei."),
+    "Prüfe, ob die Proportionen des Bildes in deinem Entwurf erhalten bleiben."),
+  l7: test("Wie liegen die beiden Monatsnamen zueinander?",
+    ["Untereinander", "Nebeneinander", "Nur Mai ist sichtbar"], 1,
+    sample("Eine Zeile", "<table>\n  <tr><td>Mai</td><td>Juni</td></tr>\n</table>",
+      "Beide Zellen stehen im selben tr. Sie teilen sich eine Zeile."),
+    sample("Zwei Zeilen", "<table>\n  <tr><td>Mai</td></tr>\n  <tr><td>Juni</td></tr>\n</table>",
+      "Jeder Monat steht jetzt in einem eigenen tr. Die beiden Zeilen bilden eine Spalte."),
+    "Zähle in deiner Tabelle zuerst die tr-Elemente und dann die Zellen einer Zeile."),
+  l8: test("Der Browser unterstützt video. Wo liest du die Erklärung zum Film?",
+    ["Über dem Film", "Unter dem Film", "Sie ist nicht sichtbar"], 2,
+    sample("Text im Videoelement", media + "\n  Wir bedecken die Samen mit Erde.\n</video>",
+      "Dieser Ersatztext erscheint nur, wenn der Browser das video-Element nicht unterstützt."),
+    sample("Text nach dem Video", media + "\n</video>\n<p>Wir bedecken die Samen mit Erde.</p>",
+      "Der Absatz steht außerhalb des Videos. Auch ohne Wiedergabe lässt er sich lesen."),
+    "Prüfe, ob man die wichtigsten Schritte deiner Anleitung ohne Ton versteht."),
+  l9: test("Welcher Text wird dunkelgrün?",
+    ["Nur „Erde“", "Beide Absätze", "Nur „Samen“"], 1,
+    sample("Alle Absätze", seeds, "Der Selektor p wählt beide Absätze aus. Eine Regel reicht für beide.", "p { color: darkgreen; }"),
+    sample("Nur Überschriften", seeds, "Der Selektor h1 findet hier keine Überschrift. Beide Absätze behalten ihre normale Farbe.", "h1 { color: darkgreen; }"),
+    "Öffne die Code-Lupe im CSS deiner Seite. Welche Elemente erreicht deine erste Regel?"),
+  l10: test("Welche Wörter werden unterstrichen?",
+    ["Nur Wasser", "Nur Erde", "Beide Wörter"], 0,
+    sample("Nur p mit Klasse", tips, "p.tipp verlangt beides zugleich. Nur der Absatz hat den passenden Tag-Namen und die Klasse.", "p.tipp { text-decoration: underline; }"),
+    sample("Alle mit Klasse", tips, "Ohne p zählt nur die Klasse. Auch das div wird unterstrichen.", ".tipp { text-decoration: underline; }"),
+    "Untersuche mit der Code-Lupe, wie viele Elemente deine Klasse erreicht."),
+  l11: test("Beide Regeln passen. Welche Farbe hat der Text?",
+    ["Dunkelblau", "Schwarz", "Dunkelrot"], 2,
+    sample("Rot zuletzt", "<p>Unser Garten</p>", "Beide Regeln haben denselben Selektor. Bei gleicher Priorität gewinnt die spätere Farbangabe.", "p { color: navy; }\np { color: darkred; }"),
+    sample("Blau zuletzt", "<p>Unser Garten</p>", "Dieselben Regeln gelten jetzt in umgekehrter Reihenfolge. Die letzte Farbe ist navy.", "p { color: darkred; }\np { color: navy; }"),
+    "Suche in deiner CSS-Datei nach doppelten Farbangaben für dasselbe Element."),
+  l12: test("Wie breit ist die Karte einschließlich Rahmen?",
+    ["140 Pixel", "164 Pixel", "152 Pixel"], 1,
+    sample("content-box", frame, "Zum Inhalt mit 140 Pixeln kommen zweimal 10 Pixel Innenabstand und zweimal 2 Pixel Rahmen. Das ergibt 164 Pixel.", boxes + "\n  box-sizing: content-box;\n}"),
+    sample("border-box", frame, "Jetzt umfasst width die ganze Karte mit Innenabstand und Rahmen. Für den Inhalt bleiben 116 Pixel.", boxes + "\n  box-sizing: border-box;\n}"),
+    "Vergleiche das Ergebnis mit dem Schieberegler für den Innenabstand im Box-Modell."),
+  l13: test("Erscheinen zwei nav-Bereiche normalerweise in einer oder in zwei Zeilen?",
+    ["In zwei Zeilen", "Immer nebeneinander", "Nur der erste ist sichtbar"], 0,
+    sample("Zwei Bereiche", "<nav>Beete</nav>\n<nav>Kontakt</nav>",
+      "Ein nav-Bereich beginnt normalerweise in einer neuen Zeile. Plane zusammengehörige Ziele als gemeinsamen Bereich."),
+    sample("Ein Bereich", "<nav>Beete · Kontakt</nav>",
+      "Beide Texte stehen im selben Bereich. Für klickbare Ziele brauchst du darin zusätzlich a-Elemente."),
+    "Welche Ziele sollen Besucher in deiner Navigation direkt finden?"),
+  l14: test("Was kennzeichnet der Browser hier üblicherweise kursiv?",
+    ["Den gesamten Absatz", "Nur „Gartenjahr“", "Nur die Garten-AG"], 1,
+    sample("Werktitel", "<p>Garten-AG · <cite>Gartenjahr</cite></p>",
+      "cite kennzeichnet den Werktitel. Die Angabe, wer das Werk erstellt hat, steht davor."),
+    sample("Normaler Text", "<p>Garten-AG · Gartenjahr</p>",
+      "Ohne cite sieht der Titel wie der restliche Text aus. Ob du das Werk nutzen darfst, musst du in beiden Fällen prüfen."),
+    "Trenne in deiner Quellenangabe Titel, Urheber und Nutzungsbedingungen."),
+  l15: test("Was ist beim ersten Laden des Beispiels sichtbar?",
+    ["Nur der Testbericht", "Der ganze Inhalt", "Nur „Unsere Tests“"], 2,
+    sample("Geschlossen", "<details>\n" + results,
+      "Ohne open ist nur die Beschriftung zu sehen. Klappe den Bericht selbst auf."),
+    sample("Geöffnet", "<details open>\n" + results,
+      "Mit open wird der Bericht sofort angezeigt. Die Beschriftung bleibt anklickbar."),
+    "Probiere deinen Testbericht einmal mit der Tastatur aus."),
+  l16: test("Welcher Link erscheint fett?",
+    ["Nur Kontakt", "Beide Links", "Nur Beete"], 0,
+    sample("In der Navigation", contact, "Das Leerzeichen bedeutet „innerhalb von“. Die Regel trifft nur den Link im nav-Bereich.", "nav a { font-weight: bold; }"),
+    sample("Auf der ganzen Seite", contact, "Jetzt trifft der Selektor alle Links. Der Link im Absatz ist ebenfalls fett.", "a { font-weight: bold; }"),
+    "Prüfe am eigenen Projekt, ob deine Navigationsregeln auch Links im Inhalt verändern."),
+};
+
+// Emphasise the specific code to compare only after the learner has guessed.
+const predictionFocus = {
+  l1: ["</strong>", "</strong>"],
+  l2: ["<title>Garten-AG</title>", "<title>Schulfest</title>"],
+  l3: ["Erde\nSamen", "</p>\n<p>"],
+  l4: ['start="3"', "<ol>"],
+  l5: ["Schreib uns", "Zur Garten-AG"],
+  l6: ['width="90"', 'width="180"'],
+  l7: ["</td><td>", "</tr>\n  <tr>"],
+  l8: ["Wir bedecken die Samen mit Erde.\n</video>", "</video>\n<p>Wir bedecken die Samen mit Erde.</p>"],
+  l9: ["p {", "h1 {"],
+  l10: ["p.tipp", ".tipp"],
+  l11: ["p { color: darkred; }", "p { color: navy; }"],
+  l12: ["content-box", "border-box"],
+  l13: ["</nav>\n<nav>", " · "],
+  l14: ["<cite>Gartenjahr</cite>", "Gartenjahr"],
+  l15: ["<details>", "<details open>"],
+  l16: ["nav a {", "a {"],
+};
+
+return {predictions,predictionFocus};
+},
+"prediction-view.js": function(require) {
+const { predictions, predictionFocus } = require("predictions.js");
+const { preview } = require("checks.js");
+const { esc } = require("html.js");
+const { icon } = require("icons.js");
+function predictionView(id) {
+  const q = predictions[id];
+  return `<details class="prediction" id="prediction">
+    <summary>${icon("browser")} Was zeigt der Browser? <span>1 Min.</span></summary>
+    <div class="prediction-body">
+      <h4 id="predictQuestion">${esc(q.question)}</h4>
+      <div class="predict-switch" hidden role="group" aria-label="Code und Ergebnis vergleichen">
+        ${q.cases.map((c,i) => `<button type="button" class="button secondary" aria-describedby="predictVerdict" data-trial="${i}" aria-pressed="${i===0}">${esc(c.label)}</button>`).join("")}
+      </div>
+      <div id="predictCode"></div>
+      <div id="predictOptions" role="group" aria-labelledby="predictQuestion">
+        ${q.choices.map((choice,i) => `<button type="button" class="button secondary" data-guess="${i}">${esc(choice)}</button>`).join("")}
+      </div>
+      <small id="predictGuide">Wähle deine Vermutung. Danach kannst du beide Varianten testen. Dein Entwurf und deine Punkte bleiben gleich.</small>
+      <div id="predictReveal" hidden>
+        <p id="predictVerdict" role="status"></p>
+        <div id="predictBrowser"></div>
+        <p id="predictWhy" aria-live="polite"></p>
+        <p class="predict-transfer"><strong>Dein Versuch</strong> ${esc(q.transfer)}</p>
+        <button type="button" class="text-link" id="predictReset">Noch einmal vermuten</button>
+      </div>
+    </div>
+  </details>`;
+}
+
+function codeView(item, focus) {
+  function highlight(code) {
+    if (!focus) return esc(code);
+    return code.split(focus).map(esc).join("<mark>" + esc(focus) + "</mark>");
+  }
+  return [["HTML",item.html], ["CSS",item.css]].filter(([,code]) => code)
+    .map(([name,code]) => `<div class="predict-snippet"><span>${name}</span><pre><code>${highlight(code)}</code></pre></div>`).join("");
+}
+
+function displayExample(box, id, item) {
+  box.replaceChildren();
+  const bar = document.createElement("div");
+  bar.className = "predict-bar";
+  const title = id === "l2" ? item.html.match(/<title>(.*?)<\/title>/)[1] :
+    ["l5","l16"].includes(id) ? "Ansicht · Links im Beispiel deaktiviert" : "Im Browser";
+  bar.textContent = title;
+  box.append(bar);
+  if (id === "l6" || id === "l8") {
+    // Only the two authored local media samples need access to assets/.
+    // Never pass learner text into this branch.
+    const local = document.createElement("div");
+    local.className = "predict-media";
+    local.innerHTML = item.html;
+    box.append(local);
+    return;
+  }
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "");
+  frame.title = "Ergebnis · " + item.label;
+  const content = ["l5","l16"].includes(id) ? '<div inert>' + item.html + "</div>" : item.html;
+  frame.srcdoc = preview(content, item.css);
+  box.append(frame);
+}
+
+function bindPrediction(id) {
+  const panel = document.getElementById("prediction");
+  const q = predictions[id];
+  const find = (s) => panel.querySelector(s);
+  const output = find("#predictBrowser"), verdict = find("#predictVerdict");
+  const toggles = [...panel.querySelectorAll("[data-trial]")];
+  const guesses = [...panel.querySelectorAll("[data-guess]")];
+  let correct = false;
+  function show(index) {
+    const item = q.cases[index];
+    find("#predictCode").innerHTML = codeView(item, predictionFocus[id][index]);
+    for (const [i, button] of toggles.entries()) button.setAttribute("aria-pressed", String(i === index));
+    verdict.className = index === 0 && correct ? "pass" : "";
+    const answer = q.choices[q.answer].replaceAll("„", "‚").replaceAll("“", "‘");
+    verdict.textContent = index === 1 ? "Wie wirkt sich die markierte Änderung aus?" :
+      correct ? "Richtig vermutet. Teste auch die zweite Variante." :
+        "Hier stimmt „" + answer + "“. Schau dir die markierte Stelle an.";
+    displayExample(output, id, item);
+    find("#predictWhy").textContent = item.why;
+  }
+  function reset() {
+    output.replaceChildren();
+    verdict.textContent = "";
+    find("#predictReveal").hidden = find(".predict-switch").hidden = true;
+    find("#predictCode").innerHTML = codeView(q.cases[0]);
+    find("#predictOptions").hidden = find("#predictGuide").hidden = false;
+  }
+  reset();
+  guesses.forEach((button, index) => {
+    button.onclick = () => {
+      find("#predictOptions").hidden = find("#predictGuide").hidden = true;
+      correct = index === q.answer;
+      find("#predictReveal").hidden = find(".predict-switch").hidden = false;
+      show(0);
+      toggles[0].focus({preventScroll:true});
+      find("#predictQuestion").scrollIntoView({block:"start"});
+    };
+  });
+  toggles.forEach((button,i) => { button.onclick = () => show(i); });
+  find("#predictReset").onclick = () => {
+    reset();
+    guesses[0].focus({preventScroll:true});
+    panel.scrollIntoView({block:"nearest"});
+  };
+  panel.addEventListener("toggle", () => {
+    if (!panel.open) panel.querySelector("video")?.pause();
+  });
+}
+
+return {predictionView,bindPrediction};
+},
 "coach.js": function(require) {
 const { altPlaceholder } = require("checks.js");
 const { guidance } = require("guidance.js");
@@ -4713,6 +4970,8 @@ const { esc } = require("html.js");
 const { icon } = require("icons.js");
 function inspectorView() {
   return `<div class="page-inspector">
+    <div id="lensStatus" hidden>Code-Lupe · Markierung nur in der Vorschau
+      <button type="button" class="text-link lens-nav" id="lensToCode">Zum Code ↑</button></div>
     <div id="previewTab" class="browser-title">${icon("browser")}<span></span></div>
     <div id="styleTest" hidden>
       <label class="check-row"><input id="linkedOnly" type="checkbox"> Nur verknüpftes CSS anzeigen</label>
@@ -4745,7 +5004,7 @@ function reportView(report, checkCSS) {
     '<p class="muted">Ergänze einen Link, um hier sein Ziel zu prüfen.</p>';
 }
 
-function previewProject(draft, file, unit) {
+function previewProject(draft, file, unit, show = preview) {
   const report = inspectProject(draft);
   const page = report.find((p) => p.page === file);
   const title = document.querySelector("#previewTab");
@@ -4763,10 +5022,470 @@ function previewProject(draft, file, unit) {
   const content = reportView(report, checkCSS);
   if (box.innerHTML !== content) box.innerHTML = content;
   const html = file === "index.html" ? draft.html : draft.pages.find((p) => p.name === file).html;
-  return preview(html, linkedOnly && !page.linked ? "" : draft.css);
+  return show(html, linkedOnly && !page.linked ? "" : draft.css);
 }
 
 return {inspectorView,previewProject};
+},
+"html-focus.js": function(require) {
+// Read the source, not a browser-repaired DOM. Check explicit tag pairs as
+// taught in WebLab, including nested elements with the same name.
+const single = new Set("area base br col embed hr img input link meta param source track wbr !doctype".split(" "));
+const raw = new Set(["script","style","textarea","title"]);
+const invisible = new Set(["html","head","body","title","meta","style","link","script","template","source","track","base","!doctype"]);
+// The browser closes a paragraph early in front of these common blocks.
+const breaksParagraph = new Set("article div footer h1 h2 h3 h4 h5 h6 header hr main nav ol p section table ul".split(" "));
+
+function checkNesting(token, open) {
+  const parent = open.at(-1), name = token.name;
+  if (!parent) return;
+  let problem = "";
+  if (breaksParagraph.has(name) && parent.name === "p")
+    problem = "Der Browser beendet den Absatz vor <" + name + ">. Schreibe </p> davor und setze beide Elemente untereinander.";
+  else if (name === "a" && open.some(item => item.name === "a"))
+    problem = "Ein Link gehört nicht in einen zweiten Link. Beende den ersten mit </a>.";
+  else if (["ul","ol"].includes(parent.name) && !["li","script","template"].includes(name))
+    problem = "In einer Liste gehört jeder Eintrag in ein li-Element. Setze <li> um den Inhalt.";
+  else if (["td","th"].includes(name) && parent.name !== "tr")
+    problem = "Eine Tabellenzelle gehört in eine Zeile. Stelle <tr> vor die erste Zelle und </tr> hinter die letzte.";
+  if (problem) {
+    token.problem ||= problem;
+    parent.problem ||= problem;
+  }
+}
+const lineAt = (text, pos) => text.slice(0, pos).split("\n").length;
+const place = (text, token) => ({
+  start: token.start, end: token.end, line: lineAt(text, token.start),
+});
+
+function attributeAt(text, token, pos) {
+  const part = text.slice(token.nameEnd, token.end);
+  const pattern = /([^\s"'<>/=]+)(?:\s*=\s*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\s>]+))?/g;
+  for (const match of part.matchAll(pattern)) {
+    const start = token.nameEnd + match.index;
+    if (pos >= start && pos < start + match[0].length)
+      return match[1].slice(0, 60).toLowerCase();
+  }
+  return "";
+}
+
+function inspectHTML(text, position) {
+  const pos = Math.max(0, Math.min(position, text.length));
+  const open = [], matcher = /<!--|<\s*(\/?)\s*(!doctype|[a-z][\w:-]*)\b/ig;
+  let current = null, last = null, match, count = 0;
+  while ((match = matcher.exec(text))) {
+    const start = match.index;
+    if (++count > 20000 || open.length > 200)
+      return { note:"Sehr viele Tags. Probiere den Abschnitt einzeln im freien Labor aus." };
+    if (pos < start && !current) current = open.at(-1) || last;
+    if (match[0] === "<!--") {
+      const stop = text.indexOf("-->", start + 4);
+      matcher.lastIndex = stop < 0 ? text.length : stop + 3;
+      if (pos >= start && (pos < matcher.lastIndex || stop < 0))
+        return {name:"Kommentar", problem:stop < 0 ? "Beende den Kommentar mit -->." : "", line:lineAt(text, start)};
+      continue;
+    }
+    const nameEnd = matcher.lastIndex;
+    const name = match[2].toLowerCase();
+    let i = nameEnd, quote = "";
+    for (; i < text.length; i++) {
+      const char = text[i];
+      if (quote) { if (char === quote) quote = ""; }
+      else if (char === '"' || char === "'") quote = char;
+      else if (char === ">" || char === "<") break;
+    }
+    const closed = text[i] === ">";
+    const end = closed ? i + 1 : i;
+    const token = {name, start, end, nameEnd, closing:!!match[1], single:single.has(name)};
+    last = token;
+    if (pos >= start && pos < end) current = token;
+    matcher.lastIndex = end;
+    if (!closed) {
+      token.problem = quote ? "Eine Anführungsmarke fehlt. Prüfe, wo der Attributwert endet." : "Schließe das Tag mit >.";
+      if (pos === end && end === text.length) current = token;
+      continue;
+    }
+    if (/^<(?:\s|\/\s)/.test(match[0])) token.problem = "Setze den Namen direkt hinter < oder </.";
+    if (!token.closing) checkNesting(token, open);
+    if (token.closing) {
+      const index = open.findLastIndex((item) => item.name === name);
+      if (index < 0) {
+        token.problem = token.single ? "Dieses Element braucht kein End-Tag." :
+          "Hier fehlt ein passendes Start-Tag <" + name + ">. Vergleiche die Namen.";
+        continue;
+      }
+      const first = open[index];
+      token.partner = first;
+      first.partner = token;
+      if (index < open.length - 1) {
+        const inner = open.at(-1);
+        const problem = "Schließe zuerst <" + inner.name + "> mit </" + inner.name + "> und danach <" + name + ">.";
+        token.problem = first.problem = inner.problem = problem;
+      }
+      open.length = index;
+    } else if (!token.single) {
+      open.push(token);
+      if (raw.has(name)) {
+        const close = new RegExp("</" + name + "\\s*>", "ig");
+        close.lastIndex = end;
+        const closing = close.exec(text);
+        matcher.lastIndex = closing ? closing.index : text.length;
+      }
+    }
+  }
+  current ||= open.at(-1) || last;
+  if (!current) return {note:"Setze den Cursor in ein HTML-Tag, zum Beispiel <p>. Die Lupe erklärt dir die Stelle."};
+  const first = current.closing ? current.partner : current;
+  const name = current.name;
+  const problem = current.problem || first?.problem ||
+    (!current.single && !current.partner ? "Setze für diese Übung noch das passende End-Tag </" + name + ">." : "");
+  return {
+    ...place(text, current), name, closing:current.closing, single:current.single,
+    attribute:first && pos >= first.nameEnd && pos < first.end ? attributeAt(text, first, pos) : "",
+    partner:current.partner ? place(text, current.partner) : null,
+    marker:first && !invisible.has(name) && !first.problem ? first.nameEnd : null,
+    problem,
+  };
+}
+
+return {inspectHTML};
+},
+"css-focus.js": function(require) {
+const { linksStylesheet } = require("pages.js");
+// Split only at the top level, preserving original offsets. Quoted punctuation,
+// comments and values such as url("data:...;...") are not rule separators.
+function delimiters(text) {
+  const marks = [];
+  let quote = "", parens = 0, brackets = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === "\\") { i++; continue; }
+    if (quote) { if (char === quote) quote = ""; continue; }
+    if (char === '"' || char === "'") { quote = char; continue; }
+    if (char === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      if (end < 0) break;
+      i = end + 1;
+    } else if (char === "(") parens++;
+    else if (char === ")") parens = Math.max(0, parens - 1);
+    else if (char === "[") brackets++;
+    else if (char === "]") brackets = Math.max(0, brackets - 1);
+    else if (!parens && !brackets && "{};:".includes(char)) marks.push(i);
+  }
+  return marks;
+}
+
+const clean = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").trim();
+
+function cssAt(css, cursor) {
+  const marks = delimiters(css);
+  let start = 0, open = -1, depth = 0, rule = null;
+  let fields = [], nested = false, prop = -1, segment = 0, extra = false;
+  function declaration(end) {
+    const chunk = css.slice(segment, end);
+    const property = clean(css.slice(segment, prop < 0 ? end : prop)).toLowerCase();
+    if (property || clean(chunk)) fields.push({
+      start: segment + chunk.search(/\S|$/), end, property,
+      value:prop < 0 ? "" : clean(css.slice(prop + 1, end)), colon:prop >= 0, extra,
+    });
+    segment = end + 1;
+    prop = -1;
+    extra = false;
+  }
+  for (const i of [...marks, css.length]) {
+    const c = css[i];
+    if (c === "{") {
+      if (depth++ === 0) { open = i; segment = i + 1; }
+      else nested = true;
+    } else if (c === "}" || !c) {
+      if (c && depth > 1) { depth--; continue; }
+      if (open !== -1) {
+        declaration(i);
+        const selector = clean(css.slice(start, open));
+        const active = fields.find((field) => cursor >= field.start && cursor <= field.end);
+        rule = { selector, start, end:i, fields, active, nested, closed:!!c };
+        if (cursor <= i || (cursor === i + 1 && !css[cursor]?.trim())) break;
+      } else if (cursor >= start && clean(css.slice(start, i))) {
+        return {note:"Beginne die Regel mit einem Selektor und öffne die geschweifte Klammer. Beispiel: p { color: teal; }"};
+      }
+      depth = 0;
+      start = i + 1;
+      open = -1;
+      fields = [];
+      nested = false;
+    } else if (depth === 1) {
+      if (c === ";") declaration(i);
+      if (c === ":") { if (prop >= 0) extra = true; else prop = i; }
+    } else if (depth === 0 && c === ";") start = i + 1;
+  }
+  if (!rule) return {note:"Schreibe eine CSS-Regel und setze den Cursor hinein. Beispiel: p { color: teal; }"};
+  if (rule.selector.startsWith("@") || rule.nested)
+    return {note:"Die Lupe erklärt einfache CSS-Regeln. Probiere einen einzelnen Selektor mit einem Block in geschweiften Klammern."};
+  return rule;
+}
+
+function declarationTip(field, supports) {
+  if (!field.colon) return "Zwischen Eigenschaft und Wert fehlt ein Doppelpunkt.";
+  if (!field.property) return "Vor dem Doppelpunkt fehlt die CSS-Eigenschaft.";
+  const value = field.value.replace(/!\s*important\s*$/i, "").trim();
+  if (!value) return "Nach dem Doppelpunkt fehlt ein Wert.";
+  if (field.property.startsWith("--") || supports(field.property, value)) return "";
+  if (field.extra) return "Trenne die beiden Angaben mit einem Semikolon.";
+  if (!supports(field.property, "initial")) return "Der Browser kennt diese Eigenschaft nicht. Prüfe ihre Schreibweise.";
+  if (/^(font-size|width|height|margin|padding|max-width|border-width)$/.test(field.property) && /^-?\d*\.?\d+$/.test(value))
+    return "Ergänze eine Einheit wie px oder rem. Für null darf die Einheit entfallen.";
+  if (/^\d+,\d+/.test(value)) return "Schreibe Dezimalzahlen mit einem Punkt. Beispiel: 1.5";
+  return "Der Browser akzeptiert diesen Wert für die Eigenschaft nicht. Prüfe Einheit und Schreibweise.";
+}
+
+function noHits(selector, doc) {
+  const name = /^[.#]?([a-z][\w-]*)$/i.exec(selector)?.[1];
+  if (name && doc.getElementsByClassName(name).length) return "Im HTML gibt es diese Klasse. Probiere ." + name + " ohne Leerzeichen.";
+  if (name && doc.getElementById(name)) return "Im HTML gibt es diese ID. Probiere #" + name + " ohne Leerzeichen.";
+  if (/^[\w-]+\s+[.#][\w-]+$/.test(selector))
+    return "Das Leerzeichen sucht innen im Element. Für dasselbe Element verbindest du die beiden Teile ohne Leerzeichen.";
+  return "Vergleiche den Selektor mit deinem HTML. Achte auf Punkt für class, Raute für id und die genaue Schreibweise.";
+}
+
+// Use a detached document. Nothing from the student's markup is attached to
+// the application. No computed styles or external resources are needed.
+function inspectCSS(css, cursor, html) {
+  const rule = cssAt(css, cursor);
+  if (rule.note) return rule;
+  const { selector, active, fields } = rule;
+  const doc = document.implementation.createHTMLDocument("");
+  doc.documentElement.innerHTML = html;
+  const linked = linksStylesheet(doc);
+  const readable = (s) => s.slice(0, 100);
+  const supports = (property, value) => CSS.supports(property, value);
+  let broken;
+  for (const field of active ? [active, ...fields] : fields) {
+    const tip = declarationTip(field, supports);
+    if (tip) { broken = { ...field, tip }; break; }
+  }
+  const problem = !rule.closed ? "Am Schluss der Regel fehlt die schließende Klammer }." :
+    !fields.length ? "Ergänze zwischen den Klammern eine Eigenschaft mit Wert." : broken?.tip;
+  const info = {
+    selector:readable(selector), property:readable(active?.property || broken?.property || fields[0]?.property || ""),
+    linked, problem, broken, matches:null, samples:[],
+  };
+  if (!selector || selector.length > 240 || /[():{}\\]/.test(selector)) {
+    info.message = "Die Lupe zählt einfache Selektoren wie p, .info, #start oder p.info. Zustände wie :hover lassen sich so nicht prüfen.";
+    return info;
+  }
+  try {
+    const elements = doc.querySelectorAll(selector);
+    info.matches = elements.length;
+    if (!elements.length) info.message = noHits(selector, doc);
+    else {
+      for (let i = 0; i < Math.min(elements.length, 3); i++) {
+        const node = elements[i];
+        info.samples.push("<" + node.localName + "> " + node.textContent.trim().slice(0, 35));
+      }
+      if (/^[\w.#\s,>+~*-]+$/.test(selector)) info.highlight = selector;
+    }
+  } catch {
+    info.message = "Der Selektor ist ungültig. Prüfe besonders die Zeichen vor Klassen und IDs.";
+  }
+  return info;
+}
+
+return {cssAt,declarationTip,inspectCSS};
+},
+"lens.js": function(require) {
+const { esc } = require("html.js");
+const { icon } = require("icons.js");
+const { glossary } = require("glossary.js");
+const { inspectHTML } = require("html-focus.js");
+const { inspectCSS } = require("css-focus.js");
+const { preview } = require("checks.js");
+const definitions = new Map(glossary.map((entry) => [entry.term.toLowerCase(), entry]));
+const extra = {
+  __proto__: null,
+  width: "Die Breite in Pixeln. Schreibe im HTML eine ganze Zahl ohne px.",
+  height: "Die Höhe in Pixeln. Schreibe im HTML eine ganze Zahl ohne px.",
+  start: "Gibt bei einer nummerierten Liste die erste Zahl vor. Danach zählt der Browser weiter.",
+  open: "Öffnet den Inhalt von details schon beim Laden. Entferne das Attribut zum Zuklappen.",
+  preload: "Empfiehlt dem Browser, wie viel er von der Mediendatei vorab laden soll.",
+  poster: "Ein Vorschaubild für das Video vor dem Abspielen.",
+  figure: "Gruppiert eine Abbildung oder ein Beispiel mit der zugehörigen Beschriftung.",
+  figcaption: "Die Beschriftung einer Abbildung innerhalb von figure.",
+  b: "Lenkt den Blick auf einen Ausdruck. Für besonders wichtige Inhalte eignet sich strong.",
+  i: "Kennzeichnet etwa einen Fachausdruck. Für sprachliche Betonung eignet sich em.",
+  name: "Bei meta der Name einer Angabe zur Seite, etwa description für die Kurzbeschreibung.",
+  content: "Enthält bei meta den Wert der Angabe, etwa die Kurzbeschreibung der Seite.",
+  charset: "Teilt dem Browser den Zeichensatz mit. Mit UTF-8 kann er Umlaute lesen.",
+  rel: "Beschreibt die Beziehung zur verlinkten Datei. stylesheet kennzeichnet ein CSS-Stylesheet.",
+  type: "Beschreibt hier den Typ der eingebundenen Datei.",
+  details: "Ein Bereich, der sich aufklappen lässt. Seine Beschriftung steht in summary.",
+  summary: "Die sichtbare Beschriftung des aufklappbaren Bereichs details.",
+  cite: "Kennzeichnet einen Werktitel, zum Beispiel den Titel eines Buchs.",
+  article: "Ein in sich geschlossener Beitrag.",
+  h3: "Gliedert ein Thema unterhalb einer h2 weiter.",
+  thead: "Enthält die Kopfzeilen einer Tabelle.",
+  tbody: "Fasst die Datenzeilen einer Tabelle zusammen.",
+};
+
+function lensView() {
+  return `<details class="code-lens" id="codeLens">
+    <summary>${icon("search")} Code-Lupe <span>Stelle erklären</span></summary>
+    <div class="lens-body">
+      <p class="lens-invite">Klicke in deinen Code oder bewege den Cursor mit den Pfeiltasten.</p>
+      <div id="lensReadout" aria-live="polite" aria-atomic="true"></div>
+      <div class="lens-controls">
+        <button type="button" class="button secondary" id="lensJump" hidden></button>
+        <label class="check-row" id="lensMarkLabel"><input type="checkbox" id="lensMark" checked> In der Vorschau markieren</label>
+        <button type="button" class="text-link lens-nav" id="lensToPreview" hidden>Zur Vorschau ↓</button>
+      </div>
+    </div>
+  </details>`;
+}
+
+function example(entry) {
+  return entry?.syntax ? `<p class="lens-example">Beispiel <code>${esc(entry.syntax)}</code></p>` : "";
+}
+function warning(message) {
+  return message ? `<p class="lens-warning">${esc(message)}</p>` : "";
+}
+
+function explainHTML(item) {
+  const name = item.name === "!doctype" ? "<!DOCTYPE html>" : item.name;
+  const entry = definitions.get((item.attribute || name).toLowerCase());
+  const tag = name === "Kommentar" || name === "<!DOCTYPE html>" ? name :
+    "<" + (item.closing ? "/" : "") + name + ">";
+  const label = item.attribute ? "Attribut in " + tag :
+    item.single || name === "Kommentar" ? "Zeile " + item.line : (item.closing ? "End-Tag" : "Start-Tag") + " · Zeile " + item.line;
+  const inlineStyle = item.attribute === "style";
+  const info = inlineStyle ? "CSS für dieses einzelne Element. In style.css kannst du mehrere Elemente zugleich gestalten." :
+    extra[item.attribute || name] || entry?.short ||
+    (item.attribute ? "Dieses Attribut enthält eine zusätzliche Angabe für das Element." : "Prüfe den Namen. Dazu gibt es noch keinen Eintrag im Nachschlagewerk.");
+  return `<div class="lens-heading"><code>${esc(item.attribute || tag)}</code>${esc(label)}</div>
+    <p>${esc(info)}${item.single && !item.closing ? " Du brauchst kein End-Tag." : ""}</p>
+    ${warning(item.problem)}${inlineStyle || (item.attribute && extra[item.attribute]) ? "" : example(entry)}`;
+}
+
+function explainCSS(item, file) {
+  const entry = definitions.get(item.property);
+  const hits = item.matches === null ? "" : item.matches === 1 ? "1 Treffer" : item.matches + " Treffer";
+  return `<div class="lens-heading"><code>${esc(item.selector || "Selektor fehlt")}</code>
+      <span>${hits ? hits + " · " : ""}${esc(file)}</span></div>
+    ${item.samples.length ? `<div class="lens-samples">${item.samples.map((text) => `<code>${esc(text)}</code>`).join("")}</div>` : ""}
+    ${warning(item.message)}
+    ${item.problem ? warning((item.broken ? "Zeile " + item.broken.line + " · " : "") + item.problem) : ""}
+    ${!item.linked ? warning("Im head dieser Seite fehlt die Verknüpfung zu style.css. Prüfe sie vor dem Export.") : ""}
+    ${entry ? `<p><code>${esc(item.property)}</code> ${esc(entry.short)}</p>` : ""}
+    ${item.matches ? '<small>Die Anzahl zeigt, welche Elemente der Selektor auswählt. Weitere Regeln können die Darstellung ändern.</small>' : ""}`;
+}
+
+// This annotation exists only inside the isolated preview, never in the
+// textarea, the draft, a backup or an export.
+function markedPreview(html, css, focus) {
+  let selector = focus?.highlight;
+  if (Number.isInteger(focus?.marker)) {
+    const at = focus.marker;
+    html = html.slice(0, at) + " data-weblab-focus" + html.slice(at);
+    selector = "[data-weblab-focus]";
+  }
+  if (selector) css += "\n" + selector + " { outline: 3px dashed #1557cf !important; outline-offset: -2px !important; }";
+  return preview(html, css);
+}
+
+function bindLens() {
+  const find = (selector) => document.querySelector(selector);
+  const lens = find("#codeLens"), readout = find("#lensReadout"), jump = find("#lensJump");
+  const mark = find("#lensMark"), status = find("#lensStatus"), live = find("#livePreview");
+  const frame = find("#previewFrame");
+  const html = find("#htmlEditor"), css = find("#cssEditor");
+  const isCSS = () => !find("#cssPane").hidden;
+  let page = "", styles = "", lastMark = "", lastReadout = "", pause, destination;
+
+  function redraw(force = false) {
+    clearTimeout(pause);
+    if (!lens.isConnected) return;
+    let item;
+    if (lens.open) {
+      const area = isCSS() ? css : html;
+      const cursor = area.selectionDirection === "backward" ? area.selectionStart :
+        area.selectionEnd > area.selectionStart ? area.selectionEnd - 1 : area.selectionStart;
+      item = isCSS() ? inspectCSS(css.value, cursor, html.value) : inspectHTML(html.value, cursor);
+      const target = item.partner || item.broken;
+      destination = null;
+      jump.hidden = !target;
+      if (target) {
+        const line = area.value.slice(0, target.start).split("\n").length;
+        if (item.broken) item.broken.line = line;
+        destination = {area, line, start:target.start};
+        jump.textContent = (isCSS() ? "Angabe prüfen" : item.closing ? "Zum Start-Tag" : "Zum End-Tag") + " · Z. " + line;
+      }
+      const output = item.note ? "<p>" + esc(item.note) + "</p>" :
+        isCSS() ? explainCSS(item, find("#htmlFileName").textContent) : explainHTML(item);
+      if (lastReadout !== output) {
+        readout.innerHTML = output;
+        lastReadout = output;
+      }
+    }
+    const canMark = item && (item.highlight || Number.isInteger(item.marker));
+    find("#lensMarkLabel").hidden = !canMark;
+    mark.disabled = !live.checked;
+    mark.title = live.checked ? "" : "Aktiviere zuerst die Live-Vorschau.";
+    const key = canMark && mark.checked && live.checked && html.value === page ?
+      item.highlight || "tag@" + item.marker : "";
+    status.hidden = find("#lensToPreview").hidden = !key;
+    if (force || key !== lastMark) {
+      frame.srcdoc = markedPreview(page, styles, key ? item : null);
+      lastMark = key;
+    }
+  }
+
+  find("#lensToPreview").onclick = () => {
+    find("#lensToCode").focus({preventScroll:true});
+    status.scrollIntoView({block:"start"});
+  };
+  find("#lensToCode").onclick = () => {
+    const area = isCSS() ? css : html;
+    area.focus({preventScroll:true});
+    area.scrollIntoView({block:"start"});
+  };
+  jump.onclick = () => {
+    if (!destination) return;
+    const {area, start, line} = destination;
+    area.focus({preventScroll:true});
+    // A caret alone avoids replacing a whole tag on the next keystroke.
+    area.setSelectionRange(start, start);
+    const style = getComputedStyle(area);
+    area.scrollTop = Math.max(0, (line - 3) * parseFloat(style.lineHeight));
+    const lineStart = start ? area.value.lastIndexOf("\n", start - 1) + 1 : 0;
+    const prefix = area.value.slice(lineStart, start).replace(/\t/g, "  ");
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = style.fontSize + " " + style.fontFamily;
+    area.scrollLeft = Math.max(0, ctx.measureText(prefix).width - area.clientWidth / 3);
+    area.dispatchEvent(new Event("select"));
+    area.scrollIntoView({block:"nearest"});
+    redraw();
+  };
+  lens.ontoggle = () => redraw();
+  mark.onchange = () => redraw();
+  live.addEventListener("change", () => redraw());
+  for (const area of [html, css]) {
+    const schedule = (event) => {
+      if (!lens.open) return;
+      clearTimeout(pause);
+      pause = setTimeout(redraw, event.type === "input" ? 180 : 60);
+    };
+    for (const name of ["input", "click", "keyup", "select", "selectionchange"])
+      area.addEventListener(name, schedule);
+  }
+  return {
+    refresh: () => redraw(),
+    show(source, sheet) {
+      page = source;
+      styles = sheet;
+      redraw(true);
+    },
+  };
+}
+
+return {lensView,markedPreview,bindLens};
 },
 "editor.js": function(require) {
 const { MAX_PAGES, HTML_MAX, CSS_MAX, validPageName } = require("pages.js");
@@ -6729,6 +7448,7 @@ const { bindPractice } = require("practice.js");
 const { trainings } = require("training-sets.js");
 const { canTrain, trainingInvite, trainingView, bindTraining } = require("training.js");
 const { hasWork, remainingTask } = require("continuation.js");
+const { predictionView, bindPrediction } = require("prediction-view.js");
 const { compareView, bindCompare } = require("compare.js");
 const { guidance } = require("guidance.js");
 const {
@@ -6747,6 +7467,7 @@ const {
 const { coachView, nextStep, showStep, feedbackView } = require("coach.js");
 const { altPlaceholder, checkLesson } = require("checks.js");
 const { projectFiles, zipFiles } = require("export.js");
+const { lensView, bindLens } = require("lens.js");
 const { inspectorView, previewProject } = require("inspector.js");
 const { bindCodeEditor, readCodeFiles } = require("editor.js");
 const { copyDraft, MAX_PAGES, HTML_MAX, CSS_MAX, pageStarter, suggestPageName } = require("pages.js");
@@ -7143,6 +7864,7 @@ function studio(id, free = false) {
     <div class="studio-grid"><div class="editors">
       <div class="file-bar"><div class="file-tabs" role="tablist" aria-label="Projektdatei auswählen" id="fileTabs">${fileTabs(d)}</div><div class="page-actions"><button type="button" class="button secondary" id="addPage">+ Unterseite</button><button type="button" class="button secondary" id="removePage" hidden>Seite entfernen</button></div></div>
       ${["html", "css"].map((kind) => `<div id="${kind}Pane" role="tabpanel" aria-labelledby="${kind}Tab" ${kind === "css" ? "hidden" : ""}><label class="editor-label" for="${kind}Editor">${kind === "html" ? 'HTML · Inhalt und Struktur von <span id="htmlFileName">index.html</span>' : "CSS · Gestaltung für alle Seiten"}</label><div class="code-surface"><pre class="line-numbers" id="${kind}Lines" aria-hidden="true"></pre><textarea class="code" id="${kind}Editor" aria-describedby="editorHelp ${kind}Position" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="${kind === "html" ? HTML_MAX : CSS_MAX}">${esc(d[kind])}</textarea></div><p class="editor-position" id="${kind}Position"></p></div>`).join("")}
+      ${lensView()}
       <p class="muted" id="editorHelp">Tab: zwei Leerzeichen einrücken · Umschalt+Tab: ausrücken · Escape, dann Tab: Editor verlassen. Schreibe den Code selbst – wie später in Notepad++.</p>
       <div class="actions"><button id="imageButton" class="button secondary">Bild einfügen</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="resetButton" class="button secondary">Startcode laden</button></div>
       <p class="muted">Entwürfe werden auf diesem Gerät gespeichert. Sichere deinen Lernstand regelmäßig im Profil. HTML und CSS bleiben beim Reiterwechsel erhalten.</p>
@@ -7183,11 +7905,12 @@ function firstLessonIntro(l) {
     <p>${esc(l.explanation.split("\n\n")[0])}</p>
     ${compareView(l.id)}
     ${l.explanation.split("\n\n").slice(1).map(part => `<p>${esc(part)}</p>`).join("")}
+    ${predictionView(l.id)}
   </section>`;
 }
 function lessonUnderstanding(l) {
   if (l.id === "l1") return firstLessonIntro(l);
-  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
+  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}${predictionView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
 }
 function lessonView(l) {
   const done = state.completed.includes(l.id),
@@ -7231,15 +7954,6 @@ function capture() {
     );
   state.drafts[activeId] = next;
   save();
-}
-function run({ persist = true } = {}) {
-  if (persist) capture();
-  const d = draft();
-  $("#previewFrame").srcdoc = previewProject(d, htmlFile, activeId);
-  $("#previewStatus").textContent = $("#livePreview").checked
-    ? `Vorschau von ${htmlFile} aktuell · aktualisiert nach einer kurzen Schreibpause.`
-    : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
-  if (activeId !== "lab") updateCompletionStatus(byId(activeId));
 }
 function evaluateDraft(l, d) {
   return checkLesson(l, d.html, d.css, (s) =>
@@ -7310,10 +8024,19 @@ function files() {
   return projectFiles(draft());
 }
 function bindStudio(l, onCheck) {
+  const lens = bindLens();
+  function run({ persist = true } = {}) {
+    if (persist) capture();
+    previewProject(draft(), htmlFile, activeId, lens.show);
+    $("#previewStatus").textContent = $("#livePreview").checked
+      ? `Vorschau von ${htmlFile} aktuell · aktualisiert nach einer kurzen Schreibpause.`
+      : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
+    if (activeId !== "lab") updateCompletionStatus(byId(activeId));
+  }
   $("#runButton").onclick = run;
   $("#largePreviewButton").onclick = () => {
     run();
-    $("#largePreviewFrame").srcdoc = $("#previewFrame").srcdoc;
+    $("#largePreviewFrame").srcdoc = previewProject(draft(), htmlFile, activeId);
     $("#largePreviewDialog").showModal();
   };
   $("#closeLargePreview").onclick = () => $("#largePreviewDialog").close();
@@ -7356,6 +8079,7 @@ function bindStudio(l, onCheck) {
     $("#htmlExport").textContent = `${htmlFile} speichern`;
     updates[css ? "css" : "html"]();
     if (!css) run();
+    else lens.refresh();
     if (focus) tab.focus();
   };
   const selectFile = (kind) =>
@@ -7897,6 +8621,7 @@ function render(followRoute = false) {
   if (l) {
     const trackQuiz = practise?.("q" + l.id.slice(1), $("#quizPractice"));
     bindCompare(l.id);
+    bindPrediction(l.id);
     bindBoxModel();
     bindSelectorHelper();
     bindExercises(l, updateStorageStatus, practise);
@@ -8294,6 +9019,7 @@ return {};
 "icons.js": function(require) {
 // Shared inline SVGs also work offline and with a direct file:// start.
 const paths = {
+  search: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>',
   settings: '<path d="M10 2h4l.6 2.6 2 .9 2.3-1.4 2.8 2.8-1.4 2.3.9 2 2.8.8v3.8l-2.8.6-.9 2 1.4 2.3-2.8 2.8-2.3-1.4-2 .9-.6 2.6h-4l-.6-2.6-2-.9-2.3 1.4-2.8-2.8 1.4-2.3-.9-2-2.6-.6v-3.8l2.6-.8.9-2-1.4-2.3 2.8-2.8 2.3 1.4 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="11.6" r="2.8"/>',
   menu: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-10h4m-4 4h4"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',

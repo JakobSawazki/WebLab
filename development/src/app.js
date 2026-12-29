@@ -18,6 +18,7 @@ import { bindPractice } from "./practice.js";
 import { trainings } from "./training-sets.js";
 import { canTrain, trainingInvite, trainingView, bindTraining } from "./training.js";
 import { hasWork, remainingTask } from "./continuation.js";
+import { predictionView, bindPrediction } from "./prediction-view.js";
 import { compareView, bindCompare } from "./compare.js";
 import { guidance } from "./guidance.js";
 import {
@@ -36,6 +37,7 @@ import {
 import { coachView, nextStep, showStep, feedbackView } from "./coach.js";
 import { altPlaceholder, checkLesson } from "./checks.js";
 import { projectFiles, zipFiles } from "./export.js";
+import { lensView, bindLens } from "./lens.js";
 import { inspectorView, previewProject } from "./inspector.js";
 import { bindCodeEditor, readCodeFiles } from "./editor.js";
 import { copyDraft, MAX_PAGES, HTML_MAX, CSS_MAX, pageStarter, suggestPageName } from "./pages.js";
@@ -432,6 +434,7 @@ function studio(id, free = false) {
     <div class="studio-grid"><div class="editors">
       <div class="file-bar"><div class="file-tabs" role="tablist" aria-label="Projektdatei auswählen" id="fileTabs">${fileTabs(d)}</div><div class="page-actions"><button type="button" class="button secondary" id="addPage">+ Unterseite</button><button type="button" class="button secondary" id="removePage" hidden>Seite entfernen</button></div></div>
       ${["html", "css"].map((kind) => `<div id="${kind}Pane" role="tabpanel" aria-labelledby="${kind}Tab" ${kind === "css" ? "hidden" : ""}><label class="editor-label" for="${kind}Editor">${kind === "html" ? 'HTML · Inhalt und Struktur von <span id="htmlFileName">index.html</span>' : "CSS · Gestaltung für alle Seiten"}</label><div class="code-surface"><pre class="line-numbers" id="${kind}Lines" aria-hidden="true"></pre><textarea class="code" id="${kind}Editor" aria-describedby="editorHelp ${kind}Position" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="${kind === "html" ? HTML_MAX : CSS_MAX}">${esc(d[kind])}</textarea></div><p class="editor-position" id="${kind}Position"></p></div>`).join("")}
+      ${lensView()}
       <p class="muted" id="editorHelp">Tab: zwei Leerzeichen einrücken · Umschalt+Tab: ausrücken · Escape, dann Tab: Editor verlassen. Schreibe den Code selbst – wie später in Notepad++.</p>
       <div class="actions"><button id="imageButton" class="button secondary">Bild einfügen</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="resetButton" class="button secondary">Startcode laden</button></div>
       <p class="muted">Entwürfe werden auf diesem Gerät gespeichert. Sichere deinen Lernstand regelmäßig im Profil. HTML und CSS bleiben beim Reiterwechsel erhalten.</p>
@@ -472,11 +475,12 @@ function firstLessonIntro(l) {
     <p>${esc(l.explanation.split("\n\n")[0])}</p>
     ${compareView(l.id)}
     ${l.explanation.split("\n\n").slice(1).map(part => `<p>${esc(part)}</p>`).join("")}
+    ${predictionView(l.id)}
   </section>`;
 }
 function lessonUnderstanding(l) {
   if (l.id === "l1") return firstLessonIntro(l);
-  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
+  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}${predictionView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
 }
 function lessonView(l) {
   const done = state.completed.includes(l.id),
@@ -520,15 +524,6 @@ function capture() {
     );
   state.drafts[activeId] = next;
   save();
-}
-function run({ persist = true } = {}) {
-  if (persist) capture();
-  const d = draft();
-  $("#previewFrame").srcdoc = previewProject(d, htmlFile, activeId);
-  $("#previewStatus").textContent = $("#livePreview").checked
-    ? `Vorschau von ${htmlFile} aktuell · aktualisiert nach einer kurzen Schreibpause.`
-    : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
-  if (activeId !== "lab") updateCompletionStatus(byId(activeId));
 }
 function evaluateDraft(l, d) {
   return checkLesson(l, d.html, d.css, (s) =>
@@ -599,10 +594,19 @@ function files() {
   return projectFiles(draft());
 }
 function bindStudio(l, onCheck) {
+  const lens = bindLens();
+  function run({ persist = true } = {}) {
+    if (persist) capture();
+    previewProject(draft(), htmlFile, activeId, lens.show);
+    $("#previewStatus").textContent = $("#livePreview").checked
+      ? `Vorschau von ${htmlFile} aktuell · aktualisiert nach einer kurzen Schreibpause.`
+      : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
+    if (activeId !== "lab") updateCompletionStatus(byId(activeId));
+  }
   $("#runButton").onclick = run;
   $("#largePreviewButton").onclick = () => {
     run();
-    $("#largePreviewFrame").srcdoc = $("#previewFrame").srcdoc;
+    $("#largePreviewFrame").srcdoc = previewProject(draft(), htmlFile, activeId);
     $("#largePreviewDialog").showModal();
   };
   $("#closeLargePreview").onclick = () => $("#largePreviewDialog").close();
@@ -645,6 +649,7 @@ function bindStudio(l, onCheck) {
     $("#htmlExport").textContent = `${htmlFile} speichern`;
     updates[css ? "css" : "html"]();
     if (!css) run();
+    else lens.refresh();
     if (focus) tab.focus();
   };
   const selectFile = (kind) =>
@@ -1186,6 +1191,7 @@ function render(followRoute = false) {
   if (l) {
     const trackQuiz = practise?.("q" + l.id.slice(1), $("#quizPractice"));
     bindCompare(l.id);
+    bindPrediction(l.id);
     bindBoxModel();
     bindSelectorHelper();
     bindExercises(l, updateStorageStatus, practise);

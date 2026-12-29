@@ -5,6 +5,8 @@ import { icon } from "./icons.js";
 
 export function inspectorView() {
   return `<div class="page-inspector">
+    <div id="lensStatus" hidden>Code-Lupe · Markierung nur in der Vorschau
+      <button type="button" class="text-link lens-nav" id="lensToCode">Zum Code ↑</button></div>
     <div id="previewTab" class="browser-title">${icon("browser")}<span></span></div>
     <div id="styleTest" hidden>
       <label class="check-row"><input id="linkedOnly" type="checkbox"> Nur verknüpftes CSS anzeigen</label>
@@ -37,7 +39,7 @@ function reportView(report, checkCSS) {
     '<p class="muted">Ergänze einen Link, um hier sein Ziel zu prüfen.</p>';
 }
 
-export function previewProject(draft, file, unit) {
+export function previewProject(draft, file, unit, show = preview) {
   const report = inspectProject(draft);
   const page = report.find((p) => p.page === file);
   const title = document.querySelector("#previewTab");
@@ -55,5 +57,5 @@ export function previewProject(draft, file, unit) {
   const content = reportView(report, checkCSS);
   if (box.innerHTML !== content) box.innerHTML = content;
   const html = file === "index.html" ? draft.html : draft.pages.find((p) => p.name === file).html;
-  return preview(html, linkedOnly && !page.linked ? "" : draft.css);
+  return show(html, linkedOnly && !page.linked ? "" : draft.css);
 }

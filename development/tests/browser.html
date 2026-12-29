@@ -723,6 +723,80 @@
       el(id).value = value;
       el(id).dispatchEvent(new win.Event("input", { bubbles: true }));
     };
+    {
+      const area = el("htmlEditor");
+      const source = '<head><link rel="stylesheet" href="style.css"></head>\n<p class="ernte">Im <strong>Mai</strong></p>\n<p class="ernte">Juni</p>';
+      const text = () => el("lensReadout").textContent;
+      const focus = (pos, target = area) => {
+        target.setSelectionRange(pos, pos);
+        el("runButton").click();
+      };
+      input("htmlEditor", source);
+      el("codeLens").open = true;
+      focus(source.indexOf("ernte"));
+      assert(text().includes("class") && text().includes("Attribut") && el("previewFrame").srcdoc.includes("<p data-weblab-focus") &&
+        !el("lensStatus").hidden && !localStorage.getItem(STORAGE_KEY).includes("weblab-focus"),
+        "Code-Lupe erklärt das Attribut und markiert nur in der Vorschau");
+      editorFrame.style.width = "375px";
+      assert(el("lensToPreview").getBoundingClientRect().height >= 44 && doc.documentElement.scrollWidth <= doc.documentElement.clientWidth + 1,
+        "Die Code-Lupe passt in die Handyansicht");
+      el("lensToPreview").click();
+      assert(doc.activeElement === el("lensToCode"), "Sprung zur markierten Vorschau auf schmalen Geräten");
+      el("lensToCode").click();
+      assert(doc.activeElement === area && area.selectionStart === source.indexOf("ernte"), "Rückweg führt genau zum Cursor");
+      editorFrame.style.width = "1100px";
+      const before = localStorage.getItem(STORAGE_KEY);
+      el("lensJump").click();
+      assert(area.selectionStart === source.indexOf("</p>") && area.selectionEnd === area.selectionStart &&
+        text().includes("End-Tag") && localStorage.getItem(STORAGE_KEY) === before,
+        "Sprung zum passenden End-Tag überschreibt keinen Text und ändert keinen Lernstand");
+      el("lensJump").click();
+      assert(area.selectionStart === source.indexOf("<p ") && area.value === source, "Zurück zum richtigen Start-Tag");
+      area.setSelectionRange(source.indexOf("Mai"), source.indexOf("Mai"));
+      area.dispatchEvent(new win.KeyboardEvent("keyup", {key:"ArrowRight"}));
+      await new Promise(resolve => setTimeout(resolve, 120));
+      assert(text().includes("<strong>") && el("previewFrame").srcdoc.includes("<strong data-weblab-focus>"),
+        "Code-Lupe folgt dem Cursor auch ohne erneutes Prüfen");
+      el("largePreviewButton").click();
+      assert(!el("largePreviewFrame").srcdoc.includes("data-weblab-focus"), "Großansicht zeigt die Seite ohne Lernmarkierung");
+      el("closeLargePreview").click();
+      el("lensMark").click();
+      assert(el("lensStatus").hidden && !el("previewFrame").srcdoc.includes("weblab-focus"), "Vorschau-Markierung ist abschaltbar");
+      el("lensMark").click();
+      el("livePreview").click();
+      assert(el("lensMark").disabled && el("lensStatus").hidden && !el("previewFrame").srcdoc.includes("weblab-focus"),
+        "Manuelle Vorschau bleibt frei von Markierungen");
+      input("htmlEditor", "<p><strong>Mai</p></strong>");
+      focus(4);
+      assert(text().includes("zuerst <strong>") && !el("lensReadout").querySelector("strong"), "Überkreuzte Tags werden als Text erklärt");
+      input("htmlEditor", source);
+      el("livePreview").click();
+      el("cssTab").click();
+      const sheet = el("cssEditor");
+      const style = (s) => { input("cssEditor", s); focus(1, sheet); };
+      style(".ernte {\n color: teal;\n font-size: 18;\n}");
+      assert(text().includes("2 Treffer") && text().includes("Juni") && text().includes("Einheit") && !text().includes("Verknüpfung") &&
+        el("previewFrame").srcdoc.includes(".ernte { outline:") && !sheet.value.includes("outline"),
+        "CSS-Lupe zeigt zwei Treffer, die Markierung und die fehlende Maßeinheit");
+      el("lensJump").click();
+      assert(sheet.selectionStart === sheet.value.indexOf("font-size") && text().includes("Zeile 3"), "Sprung zur fehlerhaften CSS-Angabe");
+      style("ernte { font-size: 18px !important; }");
+      assert(text().includes("0 Treffer") && text().includes(".ernte") && el("lensJump").hidden && el("lensStatus").hidden,
+        "Fehlender Klassenpunkt wird erkannt, wichtige Regel akzeptiert");
+      style("p .ernte { color red; }");
+      assert(text().includes("Leerzeichen") && text().includes("Doppelpunkt"), "Hilfen zu Leerzeichen und fehlendem Doppelpunkt");
+      style(".ernte { color: teal; }");
+      input("htmlEditor", '<p class="ernte">Test</p>');
+      el("runButton").click();
+      assert(text().includes("1 Treffer") && text().includes("Verknüpfung"), "CSS-Lupe unterscheidet Treffer und fehlenden Dateilink");
+      style("..ernte { color: teal; }");
+      assert(text().includes("ungültig") && el("lensStatus").hidden, "Ungültiger Selektor stört die Vorschau nicht");
+      style("p:hover { color: teal; }");
+      assert(text().includes("Zustände") && !text().includes("0 Treffer"), "Dynamische Zustände werden nicht als null Treffer gewertet");
+      input("cssEditor", previousCSS);
+      el("codeLens").open = false;
+      el("htmlTab").click();
+    }
     input("htmlEditor", "<h1>Live-Test</h1>\n<p>Selbst geschrieben.</p>");
     await new Promise((resolve) => setTimeout(resolve, 650));
     assert(
@@ -866,6 +940,22 @@
       doc.querySelectorAll("#fileTabs [role=tab]").length === 3,
       "Doppelter Seitenname legt keine zweite kontakt.html an",
     );
+    {
+      const initialSheet = el("cssEditor").value;
+      el("codeLens").open = true;
+      input("cssEditor", "a { color: teal; }");
+      el("cssTab").click();
+      el("runButton").click();
+      assert(el("lensReadout").textContent.includes("kontakt.html") && el("lensReadout").textContent.includes("1 Treffer"),
+        "CSS-Lupe wertet ausschließlich die geöffnete Unterseite aus");
+      el("htmlTab").click();
+      el("cssTab").click();
+      assert(el("lensReadout").textContent.includes("index.html") && el("lensReadout").textContent.includes("0 Treffer"),
+        "CSS-Lupe folgt dem Wechsel zur Hauptseite");
+      input("cssEditor", initialSheet);
+      el("codeLens").open = false;
+      el("pageTab0").click();
+    }
     const largePage = '<!--' + 'x'.repeat(400000) + '--><p>Vollständiges Ende</p>';
     input("htmlEditor", largePage);
     assert(el("htmlEditor").maxLength === HTML_MAX && el("cssEditor").maxLength === CSS_MAX,
@@ -1062,6 +1152,38 @@
     gateDoc.getElementById("lessonMenuButton").click();
     assert(gateDoc.querySelectorAll("#lessonMenu a").length === 16,
       "Das Lernpfadmenü öffnet im Entwicklermodus alle Einheiten");
+    for (let n = 1; n <= 16; n++) {
+      await gateGo("#lesson/l" + n);
+      const q = s => gateDoc.querySelector(s);
+      const stored = localStorage.getItem(STORAGE_KEY), html = q("#htmlEditor").value, css = q("#cssEditor").value;
+      const panel = q("#prediction"), out = q("#predictBrowser");
+      const fits = () => gateDoc.documentElement.scrollWidth <= gateDoc.documentElement.clientWidth + 1;
+      const initial = q("#predictCode").textContent;
+      panel.open = true;
+      assert(fits() && out.childElementCount === 0 && !q("#predictCode mark") && q("#predictReveal").hidden &&
+        gateDoc.querySelectorAll("[data-guess]").length === 3 && q("#codeLens") && !q("#codeLens").open,
+        "Experiment " + n + " beginnt bei 360px ohne vorweggenommenes Ergebnis");
+      q("[data-guess]").click();
+      const first = q("#predictWhy").textContent;
+      const firstVerdict = q("#predictVerdict").textContent, switchTop = q(".predict-switch").offsetTop;
+      assert(!q("#predictReveal").hidden && q("#predictOptions").hidden && q("#predictCode mark") &&
+        q("#predictCode").textContent === initial && q("#predictVerdict").textContent && first &&
+        (n === 6 ? q(".predict-media img")?.width === 90 : n === 8 ? q(".predict-media video")?.controls :
+          q("#predictBrowser iframe")?.getAttribute("sandbox") === ""),
+        "Experiment " + n + " erklärt die Vermutung am ersten Beispiel");
+      q('[data-trial="1"]').click();
+      assert(fits() && q("#predictCode").textContent !== initial && q("#predictCode mark") &&
+        q("#predictWhy").textContent !== first && q('[data-trial="1"]').getAttribute("aria-pressed") === "true" &&
+        (n !== 2 || q(".predict-bar").textContent === "Schulfest") && (n !== 8 || q(".predict-media p")),
+        "Experiment " + n + " wechselt zwischen passenden Varianten und Erklärungen");
+      assert(q("#predictVerdict").textContent !== firstVerdict && q(".predict-switch").offsetTop === switchTop,
+        "Experiment " + n + " hält die Schalter an Ort und Stelle und trennt beide Rückmeldungen");
+      q("#predictReset").click();
+      assert(out.childElementCount === 0 && q("#predictReveal").hidden && !q("#predictOptions").hidden &&
+        q("#predictCode").textContent === initial && q("#htmlEditor").value === html && q("#cssEditor").value === css &&
+        localStorage.getItem(STORAGE_KEY) === stored, "Experiment " + n + " lässt beide Entwürfe und den Lernstand unverändert");
+      panel.open = false;
+    }
     for (let n = 1; n <= 9; n++) {
       await gateGo("#lesson/l" + n);
       const switches = gateDoc.querySelectorAll("[data-compare]");

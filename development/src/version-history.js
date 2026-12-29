@@ -2,6 +2,7 @@
 // Add new releases at the top, with the most recent version first.
 export const versionHistory = [
   ["2026-12-29", [
+    ["1.66.0", "Mit der Code-Lupe und 16 Experimenten lernen", "Klicke in deinen Code, um HTML-Tags und Attribute zu verstehen oder die Treffer einer CSS-Regel zu sehen. In jeder Einheit kannst du zuerst vermuten, was der Browser zeigt, und dann zwei Varianten vergleichen. Beides ist freiwillig und kostet keine Punkte."],
     ["1.65.0", "Deine persönliche Lernbegleitung", "Wenn dasselbe Thema bei verschiedenen Versuchen offen bleibt, kannst du zwei kurze Codeaufgaben dazu lösen. Deinen Entwurf behältst du. Unter „Meine Notizen“ findest du offene Empfehlungen und kannst die Lernbegleitung pausieren oder die Hinweise löschen."],
     ["1.64.0", "Ohne Vorlage üben", "Nach jeder Etappe erwarten dich zwei freiwillige Aufgaben mit leerem Editor und eigener Vorschau. Prüfe deinen Versuch, hole dir bei Bedarf eine Denkfrage und einen Tipp und nimm deinen Code als ZIP mit. Deine Entwürfe im Lernpfad bleiben getrennt."],
     ["1.63.0", "Weiterlernen und den eigenen Code mitnehmen", "Nach einer Pause bringt dich WebLab zur nächsten offenen Aufgabe. Die Vorschau zeigt deinen Tab-Titel. Prüfe Sprungziele, Unterseiten und die Verbindung zu style.css. Deine Dateien behalten beim Speichern den Code aus dem Editor."],

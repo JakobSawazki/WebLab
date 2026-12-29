@@ -1,6 +1,6 @@
 # WebLab · Projektstand und Übergabe
 
-29. Dezember 2026 · Codex · **Version 1.65.0**
+29. Dezember 2026 · Codex · **Version 1.66.0**
 
 [WebLab öffnen](https://jakobsawazki.github.io/WebLab/) · [Repository](https://github.com/JakobSawazki/WebLab) · [Frühere Projektstände bis 1.61.0](verlauf.md)
 
@@ -8,7 +8,7 @@
 
 Der gemeinsame Ordner auf dem Lenovo ist `G:\Meine Ablage\Codex\WebLab`. Auf anderen Geräten kann der Laufwerksbuchstabe abweichen. Ein Doppelklick auf **index.html** startet die aktuelle Anwendung. Für den Unterricht müssen `index.html`, `styles.css`, `weblab.js` und der vollständige Ordner `assets/` zusammenbleiben. Für den Offline-Einsatz vorab die Verfügbarkeit auf dem Gerät prüfen. Lernende brauchen weder eine Installation noch einen Server.
 
-Vor der Bearbeitung den synchronisierten Stand und Git-Status prüfen. Es arbeitet jeweils eine Person oder ein Agent am Projekt. Diese Datei und die lokale `documentation/tasks.md` zuerst lesen. Ältere Quellenvermerke, Entscheidungen und Prüfungen gezielt in `verlauf.md` nachschlagen. Diese Datei enthält den früheren Dokumentationsstand unverändert, auch historische Pfade und frühere Bezeichnungen. Für den Betrieb gilt der hier beschriebene aktuelle Stand. Keine zusätzlichen lokalen Versionsordner anlegen.
+Vor Änderungen Synchronisierung und Git-Status prüfen. Nur eine Person oder ein Agent arbeitet am Projekt. Zuerst diese Datei und die lokale `documentation/tasks.md` lesen. Ältere Quellen und Entscheidungen stehen in `verlauf.md`. Frühere Pfade sind historisch. Keine zusätzlichen Versionsordner anlegen.
 
 ## Unterrichtsziel und Lernweg
 
@@ -23,7 +23,7 @@ Grundlage ist die Bildungsplaneinheit BPE 2 „Internetseiten“ des beruflichen
 | Mit CSS gestalten | 09 HTML und CSS trennen · 10 Selektoren · 11 Schrift und Farben · 12 Box-Modell | BPE 2.2 |
 | Eigenständig entwickeln | 13 Seitenbereiche und Zielgruppe · 14 Quellen und Rechte · 15 Test und geschützte Bereitstellung · 16 eigenes Projekt | BPE 2.1–2.3 |
 
-Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sichern durch den Kernauftrag. Die Kopfzeile zeigt beim Scrollen Fortschritt, Einheitsnavigation, Anzeigeoptionen, Profil und Dateisicherung. Auf der Startseite und im Lernpfad öffnen ganze Karten die jeweils freigeschalteten Einheiten. Fotos, Beispiele und Medien liegen lokal vor. Freiwillige Übungen, Fehlersuche, Wiederholung, Notizen und ein durchsuchbares Nachschlagewerk ergänzen den Lernweg.
+Jede Einheit führt durch Verstehen, Anwenden, Prüfen und Sichern. Oben bleiben Fortschritt, Navigation, Optionen, Profil und Sicherung sichtbar. Freigeschaltete Karten öffnen die Einheit. Fotos, Beispiele, Medien, freiwillige Übungen, Fehlersuche, Wiederholungen, Notizen und Nachschlagewerk sind offline verfügbar.
 
 ### Erste Unterrichtsphase mit Einheit 01
 
@@ -32,15 +32,23 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 3. Das End-Tag von strong einmal absichtlich weglassen. Die Klasse vergleicht die Darstellung des Browsers mit der Rückmeldung von WebLab. Das Wort bleibt beim Einfügen der Tags erhalten.
 4. Über „Auftrag prüfen“ die Ergebnisse vergleichen. Jede Person erklärt eine Stelle im eigenen Code und notiert eine offene Frage. Nach dem Verständnischeck und der Selbstkontrolle folgt der Abschluss.
 
+## Änderungen in 1.66.0
+
+**Was zeigt der Browser?** In jeder Einheit steht unter „Verstehen“ ein freiwilliges Experiment. Die Klasse liest den Ausschnitt, wählt eine Vermutung und wechselt zwischen zwei Varianten. Erst dann sind die entscheidende Stelle, die Browseransicht und die Erklärung sichtbar. Jede Aufgabe endet mit einer Frage oder einem Versuch am eigenen Projekt. Zum Einstieg in [Einheit 01](https://jakobsawazki.github.io/WebLab/#lesson/l1) begründen lassen, warum nur ein Wort fett ist. Dann das End-Tag im zweiten Beispiel suchen und dasselbe Prinzip am eigenen Satz zeigen.
+
+**Code-Lupe.** Unter dem Editor der Werkstatt oder im [freien Labor](https://jakobsawazki.github.io/WebLab/#lab) aufklappen. In HTML mit Maus oder Pfeiltasten ein Tag, einen Text oder ein Attribut auswählen. Zum zugehörigen Tag springen und die Reihenfolge prüfen. Bei CSS die Treffer auf der aktiven HTML-Seite, die Verbindung zu style.css und Schreibhinweise untersuchen. Beispielsweise erst eine Klasse ohne Punkt schreiben und anschließend den Punkt ergänzen. Auf kleinen Bildschirmen führen „Zur Vorschau“ und „Zum Code“ zurück zur selben Cursorposition.
+
+**Grenzen.** Die Lupe erklärt explizite Tag-Paare und einfache Selektoren. Sie bildet die Browserkorrektur bei fehlerhaftem HTML nur teilweise ab. Treffer zeigen die Auswahl, die endgültige Gestaltung hängt auch von weiteren Regeln ab. Dynamische Zustände und verschachtelte Regeln bleiben ausgenommen. Markierungen gibt es nur in der kleinen Live-Vorschau. Beide Hilfen laufen lokal ohne Speicherung der Vermutungen und ohne Änderung von Entwürfen, Empfehlungen, Punkten oder Freigaben.
+
 ## Änderungen in 1.65.0
 
-**Individuelle Lernbegleitung.** 58 Themen mit je zwei kurzen Codeaufgaben. Berücksichtigt werden alle 16 Praxisaufträge und Verständnischecks, 40 Übungen im Mini-Editor und acht Etappentrainings. Das freie Labor und der Entwicklermodus erzeugen keine Empfehlungen.
+**Individuelle Lernbegleitung.** 58 Themen mit je zwei Aufgaben zu den 16 Einheiten, 40 Übungen und acht Etappentrainings. Freies Labor und Entwicklermodus erzeugen keine Empfehlungen.
 
 1. Bei einer ausdrücklichen Prüfung zählt höchstens ein offener Punkt mit relevant geänderter Eingabe. Startcode, Live-Vorschau, Doppelklick und reine Textabweichungen von der Klassenvorgabe lösen keine Empfehlung aus. Bei Quizfragen zählen zwei verschiedene Fehlantworten innerhalb derselben Runde.
 2. Bleibt ein Thema bei zwei Versuchen offen, erscheint „Kurz üben“. Die Schüler füllen zwei Lücken aus und können die Regel einblenden. Die Aufgaben verändern weder den Entwurf noch XP, EP oder Freischaltungen. Nach einer erfolgreichen Kurzrunde oder erneuter erfolgreicher Prüfung des betreffenden Punkts verschwindet die Empfehlung.
 3. Die Startseite zeigt eine aktuelle Empfehlung. „Meine Notizen“ enthält alle offenen Vorschläge, Rücksprünge und unter „Wie entstehen meine Empfehlungen?“ die Schaltflächen zum Pausieren und Löschen. Abgebrochene Kurzrunden beginnen erneut bei der ersten Lücke.
 
-**Datenschutz und Grenzen.** Im lokalen Lernstand und in der JSON-Sicherung bleibt pro Thema nur eine vordefinierte Prüfpunktkennung mit dem Merkmal „wiederholt“ erhalten. Es gibt keinen zusätzlichen Codeverlauf, keine Zeitstempel und keine Übertragung. Die Erkennung vergleicht relevante Codeabschnitte im geöffneten Editor. Ein Hinweis ist eine Lernhilfe, keine Diagnose. Unbekannte Schreibweisen und Überschneidungen zwischen Kriterien können zu fehlenden oder ungenauen Vorschlägen führen.
+**Datenschutz und Grenzen.** Lernstand und JSON enthalten pro Thema nur eine Prüfpunktkennung mit dem Merkmal „wiederholt“. Kein zusätzlicher Codeverlauf, keine Zeitstempel oder Übertragung. Die Erkennung vergleicht relevante Codeabschnitte. Unbekannte Schreibweisen und Überschneidungen können zu ungenauen Vorschlägen führen.
 
 ## Änderungen in 1.64.0
 
@@ -53,22 +61,15 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 | 3 | Zwei Hinweise über eine Klasse gestalten | Abstände und Rahmen einer Karte |
 | 4 | Zwei Seiten mit Hin- und Rücklink | Aufklappbarer Testbericht mit Quellenangabe |
 
-**Einsatz im Unterricht.** Alle beginnen bei derselben Aufgabe mit einem leeren Editor. Zuerst selbst versuchen und die Vorschau betrachten. „Prüfen“ zeigt die offenen Kriterien. Bei Bedarf die Denkfrage besprechen, dann erst den konkreten Tipp öffnen. Nach der Korrektur erklärt ein Partner die Wirkung einer Änderung am eigenen Code. Für den Wechsel zu Notepad++ die Übung als ZIP herunterladen, entpacken und im Browser prüfen.
+**Ablauf.** Im leeren Editor beginnen. Zuerst selbst versuchen und die Vorschau betrachten, dann prüfen und bei Bedarf Denkfrage und Tipp öffnen. Ein Partner erklärt die Wirkung der Änderung. Zum Üben in Notepad++ die ZIP entpacken und im Browser prüfen.
 
-**Technik.** Die Route `#training/1a` bis `#training/4b` verwendet dieselben Freigaben wie der Lernpfad. `training-sets.js` enthält Aufgaben, Kriterien und Hilfen. `training.js` steuert die getrennte Vorschau und den Dateiexport. CSS wirkt hier nur bei vorhandener Verknüpfung. Die automatische Speicherung und JSON-Sicherung übernehmen eigene Trainingsdateien mit je maximal 12.000 Zeichen und den Vermerk „Gelöst“. Änderungen löschen den Vermerk. Alte Sicherungen beginnen ohne Trainingsdaten. Der Entwicklermodus speichert keine Trainingsversuche.
+**Technik.** `#training/1a` bis `#training/4b` folgen den Freigaben des Lernpfads. `training-sets.js` enthält die Inhalte, `training.js` steuert Vorschau und Export. CSS wirkt nur mit Verknüpfung. Trainingsdateien mit je maximal 12.000 Zeichen und der Vermerk „Gelöst“ sind Teil des Lernstands. Änderungen löschen den Vermerk. Alte Sicherungen beginnen ohne Trainingsdaten. Der Entwicklermodus speichert keine Versuche.
 
-## Änderungen in 1.63.0
+## Werkstatt und Export seit 1.62.0 und 1.63.0
 
-- **Weiterlernen.** Auf Startseite und Lernpfad führt der Wiedereinstieg zur ersten offenen Aufgabe der nächsten freigeschalteten Einheit. Ein unverändert übernommener Entwurf überspringt die Einführung nicht. Nach erfolgreicher Prüfung führt die Schaltfläche zu Quiz, Selbstkontrolle, Profil oder Abschluss. Offene Punkte in der Abschlussliste sind direkt erreichbar.
-- **Werkstatt.** Der simulierte Browser-Tab zeigt den eigenen title. Die Dateiprüfung zählt IDs und überprüft lokale Sprungziele auch auf Unterseiten. Dateinamen öffnen den passenden Editor. „Nur verknüpftes CSS anzeigen“ macht sichtbar, ob die aktuelle Seite auf style.css verweist. Die Probe wertet die lokale Verknüpfung aus und ersetzt keinen vollständigen Browsertest.
-- **Notepad++.** Einzeldateien und ZIP enthalten den eingegebenen Quelltext. Bis 1.62.0 ergänzte der Export automatisch das HTML-Grundgerüst und die CSS-Verknüpfung. Bei alten Entwürfen fehlende Angaben selbst ergänzen. Das freie Labor beginnt bei neuen Entwürfen mit verknüpfter CSS-Datei.
-- **Prüfung am 29.12.2026.** 82 Node-Tests und 452 Browserprüfungen in Edge und Chrome bestanden. Direkter Dateistart, Wiedereinstieg in Zeile 2 sowie CSS-Probe im großen und schmalen Fenster kontrolliert. Aufbau der ZIP-Dateien einschließlich Kommentaren und Umlauten geprüft.
-
-## Änderungen in 1.62.0
-
-Vergleiche von Code und Wirkung in 01 bis 09, vereinfachte Werkstatt in 01 bis 04, Hinweise zum nächsten Prüfschritt und zu erkannten Textstellen. WebLab berücksichtigt bei ausgewählten Tag-Paaren den eingegebenen Quelltext. Abweichende Formulierungen vom Klassentext lassen den Abschluss weiter zu.
-
-Die Beispiele sind didaktisch vereinfachte Vergleiche. Der eigene Code läuft in einer isolierten Vorschau. Externe Ressourcen, Navigation und Skripte sind eingeschränkt. Das exportierte Projekt im Browser testen, insbesondere Links, Medien, Pfade und schmale Ansichten. Den Aussaat-Clip separat unter `medien/aussaat.webm` ablegen. Dateien in Notepad++ bearbeiten, mit Strg+S speichern und im Browser mit F5 neu laden.
+- Startseite und Lernpfad führen zum ersten offenen Schritt. Ein übernommener Entwurf überspringt die Einführung nicht. Einheiten 01 bis 09 bieten Vergleiche, 01 bis 04 eine einfachere Werkstatt. Die Rückmeldung berücksichtigt geschriebene Tag-Paare. Abweichende Formulierungen vom Klassentext lassen den Abschluss weiter zu.
+- Der simulierte Tab zeigt den eigenen title. Die Dateiprüfung zählt IDs und prüft lokale Sprungziele auch auf Unterseiten. Dateinamen öffnen den Editor. „Nur verknüpftes CSS anzeigen“ prüft den Link auf style.css. Das freie Labor beginnt mit verknüpfter CSS-Datei.
+- Seit 1.63.0 enthalten Einzeldateien und ZIP den eingegebenen Quelltext. Bei älteren Entwürfen Grundgerüst und CSS-Verknüpfung selbst ergänzen. In der isolierten Vorschau sind externe Ressourcen, Navigation und Skripte eingeschränkt. Exportierte Website im Browser prüfen, auch Links, Medien, Pfade und schmale Ansichten. Aussaat-Clip separat unter `medien/aussaat.webm` ablegen. Dateien in Notepad++ bearbeiten, mit Strg+S speichern und im Browser mit F5 neu laden.
 
 ## Lernstand und Datenschutz
 
@@ -86,6 +87,7 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 | Start, Oberfläche und Gestaltung | `index.html`, `styles.css`, `development/src/app.js`, `icons.js`, `display.js`, `sidebar.js` |
 | Inhalte und Reihenfolge | `development/src/content.js`, `journey.js`, `guidance.js`, `compare.js`, `version-history.js` |
 | Werkstatt und Rückmeldung | `development/src/coach.js`, `checks.js`, `continuation.js`, `editor.js`, `pages.js`, `inspector.js`, `export.js` |
+| Experimente und Lupe | `development/src/predictions.js`, `prediction-view.js`, `lens.js`, `html-focus.js`, `css-focus.js` |
 | Lernbegleitung | `development/src/practice-map.js`, `practice-detection.js`, `practice-tasks.js`, `practice.js`. Die Reihenfolge der Kriterien muss zur Zuordnung passen. |
 | Weitere Übungen | `development/src/exercises.js`, `exercise-panel.js`, `debugging.js`, `extensions.js`, `review.js`, `glossary.js` |
 | Lokale Daten | `development/src/state.js`, `exercise-state.js`, `nagold.js` für EP, `profile.js` |
@@ -98,9 +100,9 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 
 ## Prüfung und offene Punkte
 
-**1.65.0 am 29.12.2026.** 91 Node-Tests und je 513 Browserprüfungen in Edge und Chrome bestanden. Unter anderem Doppelklick, fremde Codeänderung, Korrektur, Kurzaufgabe, Wiederaufruf nach Neuladen, Sperren, Pause, gezieltes Löschen sowie Übernahme alter Sicherungen getestet. Beim direkten Dateistart alle 16 Einheiten mit einem separaten Testprofil der Reihe nach abgeschlossen. Alle 116 Lücken bei 375 Pixel Breite im hellen Modus gelöst. Nach Schließen der Dialoge waren Vorschlagsliste und gespeicherte Prüfpunkte leer. Die Erprobung im Unterricht steht noch aus.
+**1.66.0 am 29.12.2026.** 99 Node-Tests und je 613 Prüfungen in Edge und Chrome bestanden. Geprüft wurden unter anderem Cursorwechsel, Tag-Paare, CSS-Fehler, Unterseiten, Vorschau ohne Markierung, Rücksprung zum Code und unveränderter Lernstand. Beim direkten Dateistart mit Testprofil alle 16 Einheiten der Reihe nach abgeschlossen. Beide Varianten jedes Experiments bei 375 und 1440 Pixeln im hellen Modus sowie die Bedienung bei 360 Pixeln geprüft. Die Erprobung im Unterricht steht noch aus.
 
-**Vorherige Veröffentlichungen.** [1.64.0](https://github.com/JakobSawazki/WebLab/actions/runs/52564885428), [1.63.0](https://github.com/JakobSawazki/WebLab/actions/runs/52562322362) und [1.62.0](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) erfolgreich ausgeliefert. Die drei Startdateien stimmten jeweils nach Vereinheitlichung der Zeilenenden mit dem lokalen Paket überein.
+**Vorherige Veröffentlichungen.** [1.65.0](https://github.com/JakobSawazki/WebLab/actions/runs/52569794095) mit 91 Node-Tests, 513 Browserprüfungen und 116 getesteten Lücken, [1.64.0](https://github.com/JakobSawazki/WebLab/actions/runs/52564885428), [1.63.0](https://github.com/JakobSawazki/WebLab/actions/runs/52562322362) und [1.62.0](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) erfolgreich ausgeliefert. Die drei Startdateien stimmten jeweils nach Vereinheitlichung der Zeilenenden mit dem lokalen Paket überein.
 
 **Wartungshinweis** aus dem erfolgreichen Pages-Lauf vom 29.12.2026. GitHub meldet für mehrere ältere Veröffentlichungsaktionen noch Node 20 als Ziel und führt sie mit Node 24 aus. Beim nächsten Wartungstermin die Versionen der Actions prüfen. Die Warnung betrifft die Veröffentlichung und hat keine Auswirkung auf den Dateistart der Lernenden.
 

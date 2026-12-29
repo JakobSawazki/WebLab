@@ -1,0 +1,185 @@
+// Two small retrieval tasks per topic. The marker is the only editable gap.
+// The static examples are displayed as text, never executed.
+const task = (title, rule, first, second) => ({title, rule, steps:[first, second]});
+const tag = (title, name, purpose, example, other) => task(title,
+  `<${name}> ${purpose} Das End-Tag hat einen Schrägstrich vor dem Namen.`,
+  ["Schreibe das passende Start-Tag mit spitzen Klammern.", `¦${example}</${name}>`, `<${name}>`],
+  ["Schließe das Element an der markierten Stelle.", `<${name}>${other}¦`, `</${name}>`]);
+const css = (title, rule, subject, property, value, prompt, second, other) =>
+  task(title, rule, ["Ergänze die CSS-Eigenschaft für „" + title + "“.", subject + " { ¦: " + value + "; }", property],
+    [prompt, second + " { " + property + ": ¦; }", other]);
+
+export const drills = {
+  heading: tag("Die Hauptüberschrift", "h1", "kennzeichnet die wichtigste Überschrift der Seite.", "Pausenhof", "Gartenfest"),
+  paragraph: tag("Einen Absatz schreiben", "p", "fasst einen Gedanken als Absatz zusammen.", "Heute säen wir.", "Die Erde ist feucht."),
+  strong: task("Ein wichtiges Wort im Absatz", "Schließe strong vor dem Absatz. Das zuletzt geöffnete Element endet zuerst.",
+    ["Öffne die Hervorhebung mit dem passenden Start-Tag.", "<p>Bitte ¦gießen</strong>!</p>", "<strong>"],
+    ["Nur „heute“ ist wichtig. Schreibe das fehlende End-Tag.", "<p>Wir säen <strong>heute¦ aus.</p>", "</strong>"]),
+  doctype: task("Der Dokumenttyp", "Die erste Zeile <!doctype html> lässt den Browser eine HTML-Seite im Standardmodus darstellen.",
+    ["Ergänze den Dokumenttyp mit einem Wort.", "<!doctype ¦>\n<html lang=\"de\">", "html"],
+    ["Schreibe die vollständige Dokumenttypangabe.", '¦\n<html lang="de">', "<!doctype html>"]),
+  language: task("Die Sprache der Seite", "Das Attribut lang steht im html-Tag. de steht für Deutsch, en für Englisch.",
+    ["Wie heißt das Attribut für die Sprache?", '<html ¦="de">', "lang"],
+    ["Setze das Sprachkürzel für Deutsch ein.", '<html lang="¦">', "de"]),
+  charset: task("Umlaute und Zeichensatz", "Das meta-Element im head nennt mit charset den Zeichensatz UTF-8.",
+    ["Ergänze den Namen des Attributs.", '<meta ¦="utf-8">', "charset"],
+    ["Die Datei ist als UTF-8 gespeichert. Welcher Wert fehlt?", '<head><meta charset="¦"></head>', "utf-8"]),
+  title: task("Tab-Titel und Überschrift", "title im head benennt den Browser-Tab. Die sichtbare Hauptüberschrift h1 steht im body.",
+    ["Öffne den Titel des Browser-Tabs.", "<head>¦Garten-AG</title></head>", "<title>"],
+    ["Öffne die sichtbare Hauptüberschrift.", "<body>¦Willkommen</h1></body>", "<h1>"]),
+  body: task("Kopf und sichtbarer Bereich", "head enthält Angaben zur Seite. Im body stehen sichtbare Inhalte wie die Überschrift.",
+    ["Schließe den Bereich mit dem Tab-Titel.", "<head><title>AG</title>¦\n<body>", "</head>"],
+    ["Öffne den sichtbaren Bereich nach dem Kopf.", "</head>\n¦\n  <h1>Garten</h1>\n</body>", "<body>"]),
+  subheading: tag("Eine Unterüberschrift", "h2", "benennt einen Abschnitt unter dem Hauptthema.", "Im April", "Im Mai"),
+  sectionText: task("Überschrift und Absatz trennen", "Schließe die Unterüberschrift vor dem Absatz. So erkennt der Browser zwei getrennte Elemente.",
+    ["Beende die Überschrift vor dem Text.", "<h2>Termine¦\n<p>Treffen am Montag.</p>", "</h2>"],
+    ["Beginne den Absatz unter dem Abschnittstitel.", "<h2>Pflege</h2>\n¦Gieße morgens.</p>", "<p>"]),
+  emphasis: tag("Ein Wort betonen", "em", "setzt eine Betonung beim Lesen.", "jetzt", "morgens"),
+  bullets: task("Liste ohne Reihenfolge", "ul ist die ungeordnete Liste. Jedes einzelne Material steht in einem eigenen li.",
+    ["Öffne die Liste mit Aufzählungspunkten.", "¦\n  <li>Erde</li>\n</ul>", "<ul>"],
+    ["Setze das Start-Tag für den zweiten Eintrag.", "<ul>\n  <li>Erde</li>\n  ¦Samen</li>\n</ul>", "<li>"]),
+  steps: task("Schritte nummerieren", "ol ordnet die Schritte. li kennzeichnet jeweils einen Schritt, der Browser nummeriert automatisch.",
+    ["Öffne eine nummerierte Liste.", "¦\n  <li>Graben</li>\n  <li>Säen</li>\n</ol>", "<ol>"],
+    ["Schließe den ersten Schritt vor dem nächsten.", "<ol>\n  <li>Graben¦\n  <li>Säen</li>\n</ol>", "</li>"]),
+  path: task("Relative Dateipfade", "Im selben Ordner genügt der Dateiname. Unterordner werden mit einem Schrägstrich getrennt. Achte auf Groß- und Kleinschreibung.",
+    ["Die Datei team.html liegt im selben Ordner. Trage nur den Dateinamen ein.", '<a href="¦">Team</a>', "team.html", true],
+    ["Der Ordner ag enthält termine.html. Ergänze den relativen Pfad.", '<a href="¦">Termine</a>', "ag/termine.html", true]),
+  external: task("Ein Link zu einer anderen Website", "Das Attribut href enthält das Linkziel. Eine vollständige HTTPS-Adresse beginnt mit https://.",
+    ["Welches Attribut legt das Ziel fest?", '<a ¦="https://example.org">Garten</a>', "href"],
+    ["Ergänze das HTTPS-Protokoll einschließlich der Trennzeichen.", '<a href="¦example.org">Beete</a>', "https://"]),
+  jump: task("Zum richtigen Abschnitt springen", "Im Link steht vor dem Ziel eine Raute. Die eindeutige id am Ziel wird ohne Raute geschrieben.",
+    ["Ergänze den Sprung zum Abschnitt pflege.", '<a href="¦">Zur Pflege</a>\n<h2 id="pflege">Pflege</h2>', "#pflege", true],
+    ["Trage die passende ID am Ziel ein.", '<a href="#ernte">Ernte</a>\n<h2 id="¦">Ernte</h2>', "ernte", true]),
+  back: task("Zurück zur Startseite", "Jede Richtung braucht einen eigenen Link. Verwende den Dateinamen der Seite, zu der du wechseln möchtest.",
+    ["Du bist auf index.html. Verlinke die benachbarte Datei kontakt.html mit ihrem Dateinamen.", '<a href="¦">Kontakt</a>', "kontakt.html", true],
+    ["Jetzt bist du auf der Kontaktseite. Wie lautet der Dateiname der Startseite index.html?", '<a href="¦">Zur Startseite</a>', "index.html", true]),
+  dimensions: task("Bildgrößen im HTML", "width und height sind Breite und Höhe. Schreibe im HTML positive ganze Zahlen ohne px.",
+    ["Welches Attribut legt die Breite fest?", '<img src="tee.jpg" alt="Minze" ¦="640" height="480">', "width"],
+    ["Trage die Höhe von 300 Pixeln ein.", '<img src="tee.jpg" alt="Minze" width="400" height="¦">', "300"]),
+  detail: task("Einen Absatz mit Inhalt füllen", "Für die Mindestlänge zählt der sichtbare Text. Ein konkretes Detail zu Ort, Zeit oder Tätigkeit hilft den Lesern.",
+    ["Ergänze die Ortsangabe „im Garten“ im Satz.", "<p>Wir treffen uns ¦ am großen Beet.</p>", "im Garten"],
+    ["Ergänze die Zeitangabe „am Mittwoch“ im Absatz.", "<p>Wir pflanzen ¦ frische Kräuter.</p>", "am Mittwoch"]),
+  picture: task("Bildquelle und Bildbeschreibung", "src gibt den Speicherort an. alt beschreibt den Bildinhalt. Als Breite und Höhe im HTML dienen ganze Pixelzahlen ohne px.",
+    ["Welches Attribut nennt die Bilddatei?", '<img ¦="beet.jpg" alt="Zwei Hochbeete">', "src"],
+    ["Ergänze das Attribut für den Alternativtext.", '<img src="tee.jpg" ¦="Minze im Topf">', "alt"]),
+  decorative: task("Dekorative Bilder", "Bei reiner Verzierung bleibt der Wert von alt leer. Ein informatives Bild braucht eine aussagekräftige Beschreibung.",
+    ["Welches Attribut steht hier vor dem leeren Wert?", '<img src="linie.png" ¦="">', "alt"],
+    ["Die Welle ist nur Dekoration. Schreibe den leeren Wert mit zwei doppelten Anführungszeichen.", '<img src="welle.png" alt=¦>', '""', true]),
+  caption: tag("Eine Tabelle beschriften", "caption", "gibt der ganzen Tabelle einen Titel und steht direkt in table.", "Unsere Ernte", "Ernte im Juli"),
+  columns: task("Spaltenköpfe kennzeichnen", "Eine Kopfzelle heißt th. Mit scope=\"col\" bezieht sie sich auf ihre Spalte.",
+    ["Ergänze den Tag-Namen für eine Kopfzelle.", '<tr><¦ scope="col">Beet</th></tr>', "th"],
+    ["Trage den Wert für eine Spalte ein.", '<th scope="¦">Ernte</th>', "col"]),
+  rows: task("Zeilen und Datenzellen", "tr umschließt eine Tabellenzeile. Jeder Wert der Zeile steht in einem td.",
+    ["Öffne die Tabellenzeile.", "¦<td>Mai</td><td>12</td></tr>", "<tr>"],
+    ["Öffne die zweite Datenzelle.", "<tr><td>Juni</td>¦18</td></tr>", "<td>"]),
+  colspan: task("Spalten verbinden", "colspan gibt an, über wie viele Spalten sich eine Zelle erstreckt.",
+    ["Ergänze das Attribut für die Breite in Spalten.", '<td ¦="2">Pause</td>', "colspan"],
+    ["Die Zelle soll über drei Spalten reichen.", '<td colspan="¦">Ferien</td>', "3"]),
+  rowspan: task("Zeilen verbinden", "rowspan gibt an, über wie viele Zeilen sich eine Zelle erstreckt.",
+    ["Ergänze das Attribut für die Höhe in Zeilen.", '<td ¦="2">Montag</td>', "rowspan"],
+    ["Der Termin umfasst vier Zeilen.", '<td rowspan="¦">Projekt</td>', "4"]),
+  video: task("Ein Video steuern", "controls zeigt die Bedienelemente an. Das source-Element nennt die Datei und ihren Medientyp.",
+    ["Ergänze die Steuerung für die Wiedergabe.", '<video ¦>\n  <source src="tag.mp4" type="video/mp4">\n</video>', "controls"],
+    ["Nenne den Medientyp der WebM-Datei.", '<video controls>\n  <source src="beet.webm" type="¦">\n</video>', "video/webm"]),
+  audio: task("Ein Hörbeispiel bedienen", "audio benötigt controls für die Bedienung. Der Medientyp einer MP3-Datei ist audio/mpeg.",
+    ["Mache die Tonspur bedienbar.", '<audio ¦ src="wind.mp3"></audio>', "controls"],
+    ["Ergänze den Medientyp für MP3.", '<audio controls>\n  <source src="wind.mp3" type="¦">\n</audio>', "audio/mpeg"]),
+  transcript: task("Textfassung zum Video", "Eine Textfassung im Absatz nach dem Video steht allen zur Verfügung, auch wenn der Ton ausgeschaltet bleibt.",
+    ["Schließe das Video vor der Textfassung.", '<video controls src="regen.mp4">¦\n<p>Es regnet.</p>', "</video>"],
+    ["Öffne den Absatz direkt unter dem Video.", "</video>\n¦Wir pflanzen Bohnen.</p>", "<p>"]),
+  sheet: task("Die CSS-Datei einbinden", "Ein link im head verbindet die Dateien. rel nennt die Beziehung, href den Pfad zur Datei.",
+    ["Trage die Beziehung für ein externes Stylesheet ein.", '<link rel="¦" href="style.css">', "stylesheet"],
+    ["Wie heißt das Attribut für den Pfad?", '<link rel="stylesheet" ¦="garten.css">', "href"]),
+  cssRule: task("Eine CSS-Regel schreiben", "Zwischen Eigenschaft und Wert steht ein Doppelpunkt. Geschweifte Klammern begrenzen die Deklarationen.",
+    ["Trenne die Eigenschaft vom Farbwert.", "p { color¦ green; }", ":"],
+    ["Schließe den CSS-Block mit einem Zeichen.", "h2 { color: teal; ¦", "}"]),
+  font: css("Schriftfamilie", "font-family legt die Schrift fest. Als letzte Wahl kann eine allgemeine Familie wie sans-serif dienen.",
+    "body", "font-family", "Arial, sans-serif", "Ergänze die allgemeine serifenlose Ersatzschrift.", "p", "sans-serif"),
+  color: css("Schriftfarbe", "color ändert die Textfarbe. Die Hintergrundfarbe hat eine eigene Eigenschaft.",
+    "h1", "color", "navy", "Gib den englischen Farbnamen für Grün ein.", "p", "green"),
+  background: css("Hintergrundfarbe", "background-color legt die Farbe hinter dem Inhalt fest.",
+    "body", "background-color", "linen", "Gib den englischen Farbnamen für Weiß ein.", "section", "white"),
+  classes: task("Eine Klasse mehrfach verwenden", "class darf bei mehreren Elementen gleich sein. Der Punkt steht nur im CSS-Selektor.",
+    ["Ergänze das Attribut für eine Klasse.", '<p ¦="tipp">Gießen</p>', "class"],
+    ["Beide Absätze sollen zur Klasse tipp gehören.", '<p class="tipp">Heute</p>\n<p class="¦">Morgen</p>', "tipp", true]),
+  ids: task("Eine ID vergeben", "id kennzeichnet genau ein Element. Im HTML steht der Name ohne Raute.",
+    ["Welches Attribut vergibt eine eindeutige Kennung?", '<h1 ¦="start">Beginn</h1>', "id"],
+    ["Der CSS-Selektor lautet #ernte. Trage die ID ein.", '<h2 id="¦">Ernte</h2>', "ernte", true]),
+  classRule: task("Eine Klasse auswählen", "Ein Punkt direkt vor dem Klassennamen wählt alle Elemente dieser Klasse aus.",
+    ["Ergänze das Zeichen für die Klasse tipp.", "¦tipp { color: teal; }", "."],
+    ["Schreibe den Selektor für die Klasse info.", "¦ { color: navy; }", ".info", true]),
+  idRule: task("Eine ID auswählen", "Eine Raute direkt vor dem Namen wählt das Element mit dieser ID aus.",
+    ["Ergänze das Zeichen für die ID start.", "¦start { text-align: center; }", "#"],
+    ["Schreibe den Selektor für die ID ziel.", "¦ { color: navy; }", "#ziel", true]),
+  size: css("Schriftgröße", "font-size braucht bei einer positiven Länge eine Einheit wie px oder rem.",
+    "p", "font-size", "1rem", "Schreibe 18 Pixel als CSS-Wert.", "body", "18px"),
+  line: css("Zeilenhöhe", "line-height kann ein einheitenloser Faktor sein. CSS verwendet einen Dezimalpunkt.",
+    "body", "line-height", "1.6", "Gib den Faktor eineinhalb als Dezimalzahl ohne Einheit an.", "p", "1.5"),
+  align: css("Textausrichtung", "text-align richtet den Text im Element aus. center bedeutet mittig.",
+    "h1", "text-align", "left", "Richte die Überschrift mittig aus.", "h2", "center"),
+  card: task("Die Karte mit CSS verbinden", "Im HTML steht der Klassenname ohne Punkt. In CSS beginnt der Klassenselektor mit einem Punkt.",
+    ["Die Regel heißt .karte. Ergänze den Klassennamen.", '<section class="¦">Beet 1</section>', "karte", true],
+    ["Schreibe den Selektor für die Klasse beet.", "¦ { padding: 1rem; }", ".beet", true]),
+  padding: css("Innenabstand", "padding liegt zwischen Inhalt und Rahmen. margin liegt außerhalb.",
+    ".karte", "padding", "1rem", "Lass zwischen Inhalt und Rahmen 12 Pixel Platz.", ".info", "12px"),
+  border: css("Rahmen", "border kombiniert Breite, Linienart und Farbe. solid zeichnet eine durchgezogene Linie.",
+    ".info", "border", "2px solid teal", "Schreibe in dieser Reihenfolge 1 Pixel, durchgezogen und den Farbnamen navy.", ".karte", "1px solid navy"),
+  margin: css("Außenabstand", "margin schafft Platz außerhalb des Rahmens. Ein einzelner Wert gilt auf allen Seiten.",
+    ".karte", "margin", "2rem", "Gib für alle Seiten zusammen einen Wert von 16 Pixeln an.", ".info", "16px"),
+  width: css("Höchstbreite", "max-width begrenzt die Breite und lässt kleinere Breiten zu. 100% entspricht der verfügbaren Breite.",
+    ".karte", "max-width", "40rem", "Begrenze das Bild auf 100 Prozent der verfügbaren Breite.", "img", "100%"),
+  box: css("Box-Modell", "Mit box-sizing: border-box sind padding und border in der angegebenen Breite enthalten.",
+    ".karte", "box-sizing", "border-box", "Innenabstand und Rahmen sollen in der Breite enthalten sein.", "section", "border-box"),
+  marker: css("Listenzeichen", "list-style-type bestimmt die Listenzeichen. square steht für ein Quadrat.",
+    "ol", "list-style-type", "lower-alpha", "Nutze Quadrate als Aufzählungszeichen.", "ul", "square"),
+  imageHeight: css("Bildhöhe", "height: auto lässt die Höhe mit der Breite des Bildes mitwachsen.",
+    "img", "height", "12rem", "Die Höhe soll sich automatisch anpassen.", "img", "auto"),
+  header: task("Der sichtbare Kopfbereich", "header umfasst den sichtbaren Kopfbereich. head enthält Angaben für den Browser.",
+    ["Öffne den sichtbaren Kopfbereich.", "¦\n  <h1>Schulgarten</h1>\n</header>", "<header>"],
+    ["Beende den Kopfbereich vor dem Hauptinhalt.", "<header><h1>Termine</h1>¦\n<main>", "</header>"]),
+  nav: tag("Die Navigation", "nav", "fasst die wichtigsten Links zur Orientierung zusammen.", '<a href="team.html">Team</a>', '<a href="index.html">Start</a>'),
+  main: task("Den Hauptinhalt erkennen", "main enthält den zentralen Inhalt für die Zielgruppe. Ein Absatz darin erklärt das Angebot.",
+    ["Öffne den Hauptbereich für neue AG-Mitglieder.", "¦\n  <p>Hier erfährst du, wie du mitmachst.</p>\n</main>", "<main>"],
+    ["Schließe den Hauptbereich vor dem Fußbereich.", "<main><p>Wir treffen uns mittwochs.</p>¦\n<footer>", "</main>"]),
+  footer: tag("Den Fußbereich markieren", "footer", "fasst abschließende Informationen wie Kontakt und Quellen zusammen.", "Kontakt", "Garten-AG"),
+  sources: task("Die Quellen gliedern", "Eine h2 kennzeichnet den Quellenabschnitt. Die Angaben selbst folgen in einem Absatz.",
+    ["Öffne die Unterüberschrift im Fußbereich.", "<footer>¦Quellen</h2></footer>", "<h2>"],
+    ["Öffne den Absatz für die Bildangabe.", "<h2>Fotos</h2>\n¦Eigene Aufnahme</p>", "<p>"]),
+  credit: task("Bildquellen nachvollziehbar machen", "Halte fest, wer das Werk erstellt hat, woher es stammt und unter welchen Bedingungen es genutzt werden darf. Die Angaben müssen zum konkreten Werk passen.",
+    ["Im Beispiel hat die Garten-AG das Bild fotografiert. Trage ihren Namen ein.", "<p>Foto: ¦ · eigene Aufnahme</p>", "Garten-AG"],
+    ["Das Beispielbild wurde unter CC BY 4.0 bereitgestellt. Ergänze die genaue Lizenzbezeichnung.", "<p>Foto: AG · Quelle: Schularchiv · Lizenz: ¦</p>", "CC BY 4.0"]),
+  cite: tag("Werktitel auszeichnen", "cite", "kennzeichnet den Titel eines Werks. Der Name der Person steht daneben.", "Der Gartenkalender", "Die Bienenwiese"),
+  report: task("Ein Testprotokoll gliedern", "Eine nummerierte Liste ol enthält je einen li-Eintrag pro beobachtetem Ergebnis.",
+    ["Öffne die nummerierte Liste im Testbericht.", "¦\n  <li>Der Rücklink führt zum Start.</li>\n</ol>", "<ol>"],
+    ["Kennzeichne den einzelnen Test als Listeneintrag.", "<ol>\n  ¦Der Tab zeigt Garten-AG.</li>\n</ol>", "<li>"]),
+  summary: task("Ein Protokoll aufklappen", "details umschließt den aufklappbaren Bereich. summary enthält die sichtbare Beschriftung.",
+    ["Öffne die Beschriftung.", "<details>\n  ¦Prüfung</summary>\n</details>", "<summary>"],
+    ["Schließe den ganzen aufklappbaren Bereich.", "<details>\n  <summary>Test</summary>\n  <p>Link funktioniert.</p>\n¦", "</details>"]),
+};
+
+export function fitsGap(step, value) {
+  const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/ >$/, ">");
+  const answer = clean(step[2]), input = clean(value);
+  return step[3] ? input === answer : input.toLowerCase() === answer.toLowerCase();
+}
+
+export function gapFeedback(step, value) {
+  const input = value.trim(), answer = step[2];
+  if (!input) return "Trage zuerst etwas in die Lücke ein.";
+  if (step[3] && input.toLowerCase() === answer.toLowerCase())
+    return "Das passt fast. Vergleiche die Groß- und Kleinschreibung.";
+  if (answer.startsWith("<")) {
+    if (!input.startsWith("<") || !input.endsWith(">"))
+      return "Schreibe das ganze Tag mit beiden spitzen Klammern.";
+    if (answer.startsWith("</") && !input.startsWith("</"))
+      return "Hier endet ein Element. Wo muss der Schrägstrich stehen?";
+    if (!answer.startsWith("</") && input.startsWith("</"))
+      return "Hier beginnt ein Element. Überprüfe den Schrägstrich.";
+    return "Vergleiche den Namen des Tags mit seinem Gegenstück.";
+  }
+  if (answer.startsWith("#") && !input.startsWith("#")) return "Prüfe, welches Zeichen vor dem Namen stehen muss.";
+  if (answer.endsWith("px") && /^\d+$/.test(input)) return "Die Zahl braucht noch eine Einheit.";
+  if (answer === "1.5" && input.includes(",")) return "CSS verwendet für Dezimalzahlen einen Punkt.";
+  if (input.includes("=") || input.startsWith("<")) return "Die Lücke braucht nur einen Teil des Tags. Schau auf die Zeichen davor und danach.";
+  return "Vergleiche deine Eingabe mit dem Auftrag. Über „Regel anzeigen“ bekommst du einen Hinweis.";
+}

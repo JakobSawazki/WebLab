@@ -284,7 +284,7 @@ return {learningPathArtwork,phaseArtwork,lessonArtwork};
 "content.js": function(require) {
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 const { extensions } = require("extensions.js");
-const VERSION = "1.64.0";
+const VERSION = "1.65.0";
 const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -863,6 +863,7 @@ return {VERSION,groups,labStarter,lessons,byId};
 // Add new releases at the top, with the most recent version first.
 const versionHistory = [
   ["2026-12-29", [
+    ["1.65.0", "Deine persönliche Lernbegleitung", "Wenn dasselbe Thema bei verschiedenen Versuchen offen bleibt, kannst du zwei kurze Codeaufgaben dazu lösen. Deinen Entwurf behältst du. Unter „Meine Notizen“ findest du offene Empfehlungen und kannst die Lernbegleitung pausieren oder die Hinweise löschen."],
     ["1.64.0", "Ohne Vorlage üben", "Nach jeder Etappe erwarten dich zwei freiwillige Aufgaben mit leerem Editor und eigener Vorschau. Prüfe deinen Versuch, hole dir bei Bedarf eine Denkfrage und einen Tipp und nimm deinen Code als ZIP mit. Deine Entwürfe im Lernpfad bleiben getrennt."],
     ["1.63.0", "Weiterlernen und den eigenen Code mitnehmen", "Nach einer Pause bringt dich WebLab zur nächsten offenen Aufgabe. Die Vorschau zeigt deinen Tab-Titel. Prüfe Sprungziele, Unterseiten und die Verbindung zu style.css. Deine Dateien behalten beim Speichern den Code aus dem Editor."],
     ["1.62.0", "HTML ausprobieren und Fehler selbst finden", "Vergleiche in den Einheiten 01 bis 09 kleine Änderungen am Code mit der Browseransicht. Die Werkstatt zeigt dir in jeder Einheit einen nächsten Schritt. Nach der Prüfung kommst du direkt zur passenden Datei zurück. WebLab erkennt auch fehlende End-Tags, vergessene Bildbeschreibungen und fehlende Rücklinks."],
@@ -1430,6 +1431,7 @@ const guidance = {
 return {guidance};
 },
 "state.js": function(require) {
+const { normalizeSupport } = require("practice-map.js");
 const { trainings, trainingFields, TRAINING_LIMIT } = require("training-sets.js");
 const { lessons, byId } = require("content.js");
 const { nagoldRows } = require("nagold.js");
@@ -1444,6 +1446,7 @@ const blank = () => ({
   profile: { name: "", className: "" },
   drafts: {},
   training: {},
+  support: normalizeSupport(),
   completed: [],
   completedAt: {},
   checks: {},
@@ -1459,6 +1462,7 @@ const validProfile = (name) => /^[A-ZÄÖÜ]{3}\.[A-ZÄÖÜ]{3}$/u.test(name);
 function normalize(raw) {
   if (!record(raw)) throw new Error("Die Sicherung enthält keinen Lernstand.");
   const s = blank();
+  s.support = normalizeSupport(raw.support);
   s.profile = {
     name: clip(raw.profile?.name, 7).toUpperCase(),
     className: clip(raw.profile?.className, 20),
@@ -1878,6 +1882,7 @@ function trainingView(t, dev) {
           <p id="trainingThought" hidden></p>
           <p id="trainingHint" hidden></p>
         </div>
+        <div id="trainingPractice" hidden></div>
         <div id="trainingDone" hidden>
           <h3>Erkläre dein Ergebnis</h3><p>${esc(t.explain)}</p>
           ${t.key.endsWith("a") ? `<a href="#training/${t.key[0]}b">Aufgabe B öffnen ${icon("arrow")}</a>` : '<a href="#path">Zurück zum Lernpfad</a>'}
@@ -1910,11 +1915,12 @@ function evaluate(t, draft) {
   return t.goals.map((g) => results.get(g));
 }
 
-function bindTraining(t, saved, persist, exportFiles) {
+function bindTraining(t, saved, persist, exportFiles, practise) {
   const root = document.querySelector(".training");
   const find = (s) => root.querySelector(s);
   const fields = trainingFields(t);
   const draft = Object.fromEntries(fields.map((f) => [f, saved?.[f] || ""]));
+  const onCheck = practise?.("t" + t.key, find("#trainingPractice"), draft);
   const editors = {}, marks = [...root.querySelectorAll(".goal-mark")];
   const buttons = [...root.querySelectorAll("[data-train-file]")];
   const help = find("#trainingHelp"), done = find("#trainingDone"), result = find("#trainingResult");
@@ -1983,6 +1989,7 @@ function bindTraining(t, saved, persist, exportFiles) {
     refresh();
     checked = true;
     const checks = evaluate(t, draft);
+    if (interactive) onCheck?.(draft, checks);
     const open = checks.findIndex((c) => !c.passed);
     marks.forEach((mark, i) => {
       mark.textContent = checks[i].passed ? "✓" : i + 1;
@@ -2018,6 +2025,668 @@ function bindTraining(t, saved, persist, exportFiles) {
 }
 
 return {canTrain,trainingInvite,trainingView,bindTraining};
+},
+"practice-map.js": function(require) {
+// Ordered like the criteria in content.js, training-sets.js and exercises.js.
+// Only these short, predefined references may enter the learning state.
+const units = [
+  "heading paragraph strong",
+  "doctype language charset title body",
+  "heading subheading sectionText emphasis",
+  "bullets steps",
+  "path external jump jump back",
+  "picture",
+  "caption columns rows rows",
+  "video transcript",
+  "sheet font color",
+  "classes ids classRule idRule",
+  "color background font size line align",
+  "card padding border margin width box",
+  "header nav main footer",
+  "sources credit cite",
+  "report summary",
+  "header nav back main picture bullets columns rows credit sheet font",
+];
+const quizzes = "heading title subheading steps path picture columns transcript sheet ids line padding main credit path report".split(" ");
+const training = {
+  "1a":"heading strong subheading sectionText",
+  "1b":"doctype language charset title body",
+  "2a":"jump bullets jump steps",
+  "2b":"caption columns rows",
+  "3a":"heading classes sheet classRule font",
+  "3b":"card sheet padding border margin",
+  "4a":"header nav main heading back",
+  "4b":"heading main summary report credit",
+};
+const small = [
+  ["heading strong", "heading strong"],
+  ["body title", "doctype language charset"],
+  ["subheading sectionText", "emphasis strong", "doctype title body subheading paragraph strong"],
+  ["bullets bullets", "steps steps"],
+  ["jump path", "back external"],
+  ["picture picture", "decorative picture"],
+  ["rows rows", "caption columns rows", "colspan colspan", "rowspan rowspan"],
+  ["video video", "video transcript", "audio audio transcript", "bullets path picture caption columns"],
+  ["sheet sheet", "cssRule cssRule"],
+  ["classRule idRule", "color classRule idRule"],
+  ["size line", "color background font", "classRule classRule", "marker marker"],
+  ["padding border", "width margin box", "font line idRule classRule padding width", "width imageHeight"],
+  ["header nav main", "nav footer"],
+  ["picture credit", "credit credit credit"],
+  ["sheet picture", "report report"],
+  ["doctype title sheet back"],
+];
+
+const practiceMap = Object.fromEntries([
+  ...units.map((s, i) => ["l" + (i + 1), s.split(" ")]),
+  ...quizzes.map((s, i) => ["q" + (i + 1), [s]]),
+  ...Object.entries(training).map(([k, s]) => ["t" + k, s.split(" ")]),
+  ...small.flatMap((list, i) => list.map((s, j) => ["x" + (i + 1) + "-" + (j + 1), s.split(" ")])),
+]);
+
+function topicOf(item) {
+  if (item.source === "l6" && item.index === 0 && item.focus === "dimensions") return "dimensions";
+  if (item.source === "l16" && item.index === 2 && item.focus === "sheet") return "sheet";
+  if (item.source === "l1" && item.index === 1 && item.focus === "detail") return "detail";
+  return practiceMap[item.source][item.index];
+}
+
+function normalizeSupport(raw) {
+  const support = { paused: raw?.paused === true, items: [] };
+  if (!Array.isArray(raw?.items)) return support;
+  const seen = new Set();
+  for (const item of raw.items.slice(0, 60)) {
+    if (!item || typeof item.source !== "string" || !Object.hasOwn(practiceMap, item.source) ||
+        !Number.isInteger(item.index) || item.index < 0 || !topicOf(item)) continue;
+    const topic = topicOf(item);
+    if (!seen.has(topic)) {
+      const clean = {source:item.source, index:item.index, repeat:item.repeat === true};
+      if (topicOf(clean) !== topic) clean.focus = topic;
+      support.items.push(clean);
+      seen.add(topic);
+    }
+  }
+  return support;
+}
+
+return {practiceMap,topicOf,normalizeSupport};
+},
+"practice-tasks.js": function(require) {
+// Two small retrieval tasks per topic. The marker is the only editable gap.
+// The static examples are displayed as text, never executed.
+const task = (title, rule, first, second) => ({title, rule, steps:[first, second]});
+const tag = (title, name, purpose, example, other) => task(title,
+  `<${name}> ${purpose} Das End-Tag hat einen Schrägstrich vor dem Namen.`,
+  ["Schreibe das passende Start-Tag mit spitzen Klammern.", `¦${example}</${name}>`, `<${name}>`],
+  ["Schließe das Element an der markierten Stelle.", `<${name}>${other}¦`, `</${name}>`]);
+const css = (title, rule, subject, property, value, prompt, second, other) =>
+  task(title, rule, ["Ergänze die CSS-Eigenschaft für „" + title + "“.", subject + " { ¦: " + value + "; }", property],
+    [prompt, second + " { " + property + ": ¦; }", other]);
+
+const drills = {
+  heading: tag("Die Hauptüberschrift", "h1", "kennzeichnet die wichtigste Überschrift der Seite.", "Pausenhof", "Gartenfest"),
+  paragraph: tag("Einen Absatz schreiben", "p", "fasst einen Gedanken als Absatz zusammen.", "Heute säen wir.", "Die Erde ist feucht."),
+  strong: task("Ein wichtiges Wort im Absatz", "Schließe strong vor dem Absatz. Das zuletzt geöffnete Element endet zuerst.",
+    ["Öffne die Hervorhebung mit dem passenden Start-Tag.", "<p>Bitte ¦gießen</strong>!</p>", "<strong>"],
+    ["Nur „heute“ ist wichtig. Schreibe das fehlende End-Tag.", "<p>Wir säen <strong>heute¦ aus.</p>", "</strong>"]),
+  doctype: task("Der Dokumenttyp", "Die erste Zeile <!doctype html> lässt den Browser eine HTML-Seite im Standardmodus darstellen.",
+    ["Ergänze den Dokumenttyp mit einem Wort.", "<!doctype ¦>\n<html lang=\"de\">", "html"],
+    ["Schreibe die vollständige Dokumenttypangabe.", '¦\n<html lang="de">', "<!doctype html>"]),
+  language: task("Die Sprache der Seite", "Das Attribut lang steht im html-Tag. de steht für Deutsch, en für Englisch.",
+    ["Wie heißt das Attribut für die Sprache?", '<html ¦="de">', "lang"],
+    ["Setze das Sprachkürzel für Deutsch ein.", '<html lang="¦">', "de"]),
+  charset: task("Umlaute und Zeichensatz", "Das meta-Element im head nennt mit charset den Zeichensatz UTF-8.",
+    ["Ergänze den Namen des Attributs.", '<meta ¦="utf-8">', "charset"],
+    ["Die Datei ist als UTF-8 gespeichert. Welcher Wert fehlt?", '<head><meta charset="¦"></head>', "utf-8"]),
+  title: task("Tab-Titel und Überschrift", "title im head benennt den Browser-Tab. Die sichtbare Hauptüberschrift h1 steht im body.",
+    ["Öffne den Titel des Browser-Tabs.", "<head>¦Garten-AG</title></head>", "<title>"],
+    ["Öffne die sichtbare Hauptüberschrift.", "<body>¦Willkommen</h1></body>", "<h1>"]),
+  body: task("Kopf und sichtbarer Bereich", "head enthält Angaben zur Seite. Im body stehen sichtbare Inhalte wie die Überschrift.",
+    ["Schließe den Bereich mit dem Tab-Titel.", "<head><title>AG</title>¦\n<body>", "</head>"],
+    ["Öffne den sichtbaren Bereich nach dem Kopf.", "</head>\n¦\n  <h1>Garten</h1>\n</body>", "<body>"]),
+  subheading: tag("Eine Unterüberschrift", "h2", "benennt einen Abschnitt unter dem Hauptthema.", "Im April", "Im Mai"),
+  sectionText: task("Überschrift und Absatz trennen", "Schließe die Unterüberschrift vor dem Absatz. So erkennt der Browser zwei getrennte Elemente.",
+    ["Beende die Überschrift vor dem Text.", "<h2>Termine¦\n<p>Treffen am Montag.</p>", "</h2>"],
+    ["Beginne den Absatz unter dem Abschnittstitel.", "<h2>Pflege</h2>\n¦Gieße morgens.</p>", "<p>"]),
+  emphasis: tag("Ein Wort betonen", "em", "setzt eine Betonung beim Lesen.", "jetzt", "morgens"),
+  bullets: task("Liste ohne Reihenfolge", "ul ist die ungeordnete Liste. Jedes einzelne Material steht in einem eigenen li.",
+    ["Öffne die Liste mit Aufzählungspunkten.", "¦\n  <li>Erde</li>\n</ul>", "<ul>"],
+    ["Setze das Start-Tag für den zweiten Eintrag.", "<ul>\n  <li>Erde</li>\n  ¦Samen</li>\n</ul>", "<li>"]),
+  steps: task("Schritte nummerieren", "ol ordnet die Schritte. li kennzeichnet jeweils einen Schritt, der Browser nummeriert automatisch.",
+    ["Öffne eine nummerierte Liste.", "¦\n  <li>Graben</li>\n  <li>Säen</li>\n</ol>", "<ol>"],
+    ["Schließe den ersten Schritt vor dem nächsten.", "<ol>\n  <li>Graben¦\n  <li>Säen</li>\n</ol>", "</li>"]),
+  path: task("Relative Dateipfade", "Im selben Ordner genügt der Dateiname. Unterordner werden mit einem Schrägstrich getrennt. Achte auf Groß- und Kleinschreibung.",
+    ["Die Datei team.html liegt im selben Ordner. Trage nur den Dateinamen ein.", '<a href="¦">Team</a>', "team.html", true],
+    ["Der Ordner ag enthält termine.html. Ergänze den relativen Pfad.", '<a href="¦">Termine</a>', "ag/termine.html", true]),
+  external: task("Ein Link zu einer anderen Website", "Das Attribut href enthält das Linkziel. Eine vollständige HTTPS-Adresse beginnt mit https://.",
+    ["Welches Attribut legt das Ziel fest?", '<a ¦="https://example.org">Garten</a>', "href"],
+    ["Ergänze das HTTPS-Protokoll einschließlich der Trennzeichen.", '<a href="¦example.org">Beete</a>', "https://"]),
+  jump: task("Zum richtigen Abschnitt springen", "Im Link steht vor dem Ziel eine Raute. Die eindeutige id am Ziel wird ohne Raute geschrieben.",
+    ["Ergänze den Sprung zum Abschnitt pflege.", '<a href="¦">Zur Pflege</a>\n<h2 id="pflege">Pflege</h2>', "#pflege", true],
+    ["Trage die passende ID am Ziel ein.", '<a href="#ernte">Ernte</a>\n<h2 id="¦">Ernte</h2>', "ernte", true]),
+  back: task("Zurück zur Startseite", "Jede Richtung braucht einen eigenen Link. Verwende den Dateinamen der Seite, zu der du wechseln möchtest.",
+    ["Du bist auf index.html. Verlinke die benachbarte Datei kontakt.html mit ihrem Dateinamen.", '<a href="¦">Kontakt</a>', "kontakt.html", true],
+    ["Jetzt bist du auf der Kontaktseite. Wie lautet der Dateiname der Startseite index.html?", '<a href="¦">Zur Startseite</a>', "index.html", true]),
+  dimensions: task("Bildgrößen im HTML", "width und height sind Breite und Höhe. Schreibe im HTML positive ganze Zahlen ohne px.",
+    ["Welches Attribut legt die Breite fest?", '<img src="tee.jpg" alt="Minze" ¦="640" height="480">', "width"],
+    ["Trage die Höhe von 300 Pixeln ein.", '<img src="tee.jpg" alt="Minze" width="400" height="¦">', "300"]),
+  detail: task("Einen Absatz mit Inhalt füllen", "Für die Mindestlänge zählt der sichtbare Text. Ein konkretes Detail zu Ort, Zeit oder Tätigkeit hilft den Lesern.",
+    ["Ergänze die Ortsangabe „im Garten“ im Satz.", "<p>Wir treffen uns ¦ am großen Beet.</p>", "im Garten"],
+    ["Ergänze die Zeitangabe „am Mittwoch“ im Absatz.", "<p>Wir pflanzen ¦ frische Kräuter.</p>", "am Mittwoch"]),
+  picture: task("Bildquelle und Bildbeschreibung", "src gibt den Speicherort an. alt beschreibt den Bildinhalt. Als Breite und Höhe im HTML dienen ganze Pixelzahlen ohne px.",
+    ["Welches Attribut nennt die Bilddatei?", '<img ¦="beet.jpg" alt="Zwei Hochbeete">', "src"],
+    ["Ergänze das Attribut für den Alternativtext.", '<img src="tee.jpg" ¦="Minze im Topf">', "alt"]),
+  decorative: task("Dekorative Bilder", "Bei reiner Verzierung bleibt der Wert von alt leer. Ein informatives Bild braucht eine aussagekräftige Beschreibung.",
+    ["Welches Attribut steht hier vor dem leeren Wert?", '<img src="linie.png" ¦="">', "alt"],
+    ["Die Welle ist nur Dekoration. Schreibe den leeren Wert mit zwei doppelten Anführungszeichen.", '<img src="welle.png" alt=¦>', '""', true]),
+  caption: tag("Eine Tabelle beschriften", "caption", "gibt der ganzen Tabelle einen Titel und steht direkt in table.", "Unsere Ernte", "Ernte im Juli"),
+  columns: task("Spaltenköpfe kennzeichnen", "Eine Kopfzelle heißt th. Mit scope=\"col\" bezieht sie sich auf ihre Spalte.",
+    ["Ergänze den Tag-Namen für eine Kopfzelle.", '<tr><¦ scope="col">Beet</th></tr>', "th"],
+    ["Trage den Wert für eine Spalte ein.", '<th scope="¦">Ernte</th>', "col"]),
+  rows: task("Zeilen und Datenzellen", "tr umschließt eine Tabellenzeile. Jeder Wert der Zeile steht in einem td.",
+    ["Öffne die Tabellenzeile.", "¦<td>Mai</td><td>12</td></tr>", "<tr>"],
+    ["Öffne die zweite Datenzelle.", "<tr><td>Juni</td>¦18</td></tr>", "<td>"]),
+  colspan: task("Spalten verbinden", "colspan gibt an, über wie viele Spalten sich eine Zelle erstreckt.",
+    ["Ergänze das Attribut für die Breite in Spalten.", '<td ¦="2">Pause</td>', "colspan"],
+    ["Die Zelle soll über drei Spalten reichen.", '<td colspan="¦">Ferien</td>', "3"]),
+  rowspan: task("Zeilen verbinden", "rowspan gibt an, über wie viele Zeilen sich eine Zelle erstreckt.",
+    ["Ergänze das Attribut für die Höhe in Zeilen.", '<td ¦="2">Montag</td>', "rowspan"],
+    ["Der Termin umfasst vier Zeilen.", '<td rowspan="¦">Projekt</td>', "4"]),
+  video: task("Ein Video steuern", "controls zeigt die Bedienelemente an. Das source-Element nennt die Datei und ihren Medientyp.",
+    ["Ergänze die Steuerung für die Wiedergabe.", '<video ¦>\n  <source src="tag.mp4" type="video/mp4">\n</video>', "controls"],
+    ["Nenne den Medientyp der WebM-Datei.", '<video controls>\n  <source src="beet.webm" type="¦">\n</video>', "video/webm"]),
+  audio: task("Ein Hörbeispiel bedienen", "audio benötigt controls für die Bedienung. Der Medientyp einer MP3-Datei ist audio/mpeg.",
+    ["Mache die Tonspur bedienbar.", '<audio ¦ src="wind.mp3"></audio>', "controls"],
+    ["Ergänze den Medientyp für MP3.", '<audio controls>\n  <source src="wind.mp3" type="¦">\n</audio>', "audio/mpeg"]),
+  transcript: task("Textfassung zum Video", "Eine Textfassung im Absatz nach dem Video steht allen zur Verfügung, auch wenn der Ton ausgeschaltet bleibt.",
+    ["Schließe das Video vor der Textfassung.", '<video controls src="regen.mp4">¦\n<p>Es regnet.</p>', "</video>"],
+    ["Öffne den Absatz direkt unter dem Video.", "</video>\n¦Wir pflanzen Bohnen.</p>", "<p>"]),
+  sheet: task("Die CSS-Datei einbinden", "Ein link im head verbindet die Dateien. rel nennt die Beziehung, href den Pfad zur Datei.",
+    ["Trage die Beziehung für ein externes Stylesheet ein.", '<link rel="¦" href="style.css">', "stylesheet"],
+    ["Wie heißt das Attribut für den Pfad?", '<link rel="stylesheet" ¦="garten.css">', "href"]),
+  cssRule: task("Eine CSS-Regel schreiben", "Zwischen Eigenschaft und Wert steht ein Doppelpunkt. Geschweifte Klammern begrenzen die Deklarationen.",
+    ["Trenne die Eigenschaft vom Farbwert.", "p { color¦ green; }", ":"],
+    ["Schließe den CSS-Block mit einem Zeichen.", "h2 { color: teal; ¦", "}"]),
+  font: css("Schriftfamilie", "font-family legt die Schrift fest. Als letzte Wahl kann eine allgemeine Familie wie sans-serif dienen.",
+    "body", "font-family", "Arial, sans-serif", "Ergänze die allgemeine serifenlose Ersatzschrift.", "p", "sans-serif"),
+  color: css("Schriftfarbe", "color ändert die Textfarbe. Die Hintergrundfarbe hat eine eigene Eigenschaft.",
+    "h1", "color", "navy", "Gib den englischen Farbnamen für Grün ein.", "p", "green"),
+  background: css("Hintergrundfarbe", "background-color legt die Farbe hinter dem Inhalt fest.",
+    "body", "background-color", "linen", "Gib den englischen Farbnamen für Weiß ein.", "section", "white"),
+  classes: task("Eine Klasse mehrfach verwenden", "class darf bei mehreren Elementen gleich sein. Der Punkt steht nur im CSS-Selektor.",
+    ["Ergänze das Attribut für eine Klasse.", '<p ¦="tipp">Gießen</p>', "class"],
+    ["Beide Absätze sollen zur Klasse tipp gehören.", '<p class="tipp">Heute</p>\n<p class="¦">Morgen</p>', "tipp", true]),
+  ids: task("Eine ID vergeben", "id kennzeichnet genau ein Element. Im HTML steht der Name ohne Raute.",
+    ["Welches Attribut vergibt eine eindeutige Kennung?", '<h1 ¦="start">Beginn</h1>', "id"],
+    ["Der CSS-Selektor lautet #ernte. Trage die ID ein.", '<h2 id="¦">Ernte</h2>', "ernte", true]),
+  classRule: task("Eine Klasse auswählen", "Ein Punkt direkt vor dem Klassennamen wählt alle Elemente dieser Klasse aus.",
+    ["Ergänze das Zeichen für die Klasse tipp.", "¦tipp { color: teal; }", "."],
+    ["Schreibe den Selektor für die Klasse info.", "¦ { color: navy; }", ".info", true]),
+  idRule: task("Eine ID auswählen", "Eine Raute direkt vor dem Namen wählt das Element mit dieser ID aus.",
+    ["Ergänze das Zeichen für die ID start.", "¦start { text-align: center; }", "#"],
+    ["Schreibe den Selektor für die ID ziel.", "¦ { color: navy; }", "#ziel", true]),
+  size: css("Schriftgröße", "font-size braucht bei einer positiven Länge eine Einheit wie px oder rem.",
+    "p", "font-size", "1rem", "Schreibe 18 Pixel als CSS-Wert.", "body", "18px"),
+  line: css("Zeilenhöhe", "line-height kann ein einheitenloser Faktor sein. CSS verwendet einen Dezimalpunkt.",
+    "body", "line-height", "1.6", "Gib den Faktor eineinhalb als Dezimalzahl ohne Einheit an.", "p", "1.5"),
+  align: css("Textausrichtung", "text-align richtet den Text im Element aus. center bedeutet mittig.",
+    "h1", "text-align", "left", "Richte die Überschrift mittig aus.", "h2", "center"),
+  card: task("Die Karte mit CSS verbinden", "Im HTML steht der Klassenname ohne Punkt. In CSS beginnt der Klassenselektor mit einem Punkt.",
+    ["Die Regel heißt .karte. Ergänze den Klassennamen.", '<section class="¦">Beet 1</section>', "karte", true],
+    ["Schreibe den Selektor für die Klasse beet.", "¦ { padding: 1rem; }", ".beet", true]),
+  padding: css("Innenabstand", "padding liegt zwischen Inhalt und Rahmen. margin liegt außerhalb.",
+    ".karte", "padding", "1rem", "Lass zwischen Inhalt und Rahmen 12 Pixel Platz.", ".info", "12px"),
+  border: css("Rahmen", "border kombiniert Breite, Linienart und Farbe. solid zeichnet eine durchgezogene Linie.",
+    ".info", "border", "2px solid teal", "Schreibe in dieser Reihenfolge 1 Pixel, durchgezogen und den Farbnamen navy.", ".karte", "1px solid navy"),
+  margin: css("Außenabstand", "margin schafft Platz außerhalb des Rahmens. Ein einzelner Wert gilt auf allen Seiten.",
+    ".karte", "margin", "2rem", "Gib für alle Seiten zusammen einen Wert von 16 Pixeln an.", ".info", "16px"),
+  width: css("Höchstbreite", "max-width begrenzt die Breite und lässt kleinere Breiten zu. 100% entspricht der verfügbaren Breite.",
+    ".karte", "max-width", "40rem", "Begrenze das Bild auf 100 Prozent der verfügbaren Breite.", "img", "100%"),
+  box: css("Box-Modell", "Mit box-sizing: border-box sind padding und border in der angegebenen Breite enthalten.",
+    ".karte", "box-sizing", "border-box", "Innenabstand und Rahmen sollen in der Breite enthalten sein.", "section", "border-box"),
+  marker: css("Listenzeichen", "list-style-type bestimmt die Listenzeichen. square steht für ein Quadrat.",
+    "ol", "list-style-type", "lower-alpha", "Nutze Quadrate als Aufzählungszeichen.", "ul", "square"),
+  imageHeight: css("Bildhöhe", "height: auto lässt die Höhe mit der Breite des Bildes mitwachsen.",
+    "img", "height", "12rem", "Die Höhe soll sich automatisch anpassen.", "img", "auto"),
+  header: task("Der sichtbare Kopfbereich", "header umfasst den sichtbaren Kopfbereich. head enthält Angaben für den Browser.",
+    ["Öffne den sichtbaren Kopfbereich.", "¦\n  <h1>Schulgarten</h1>\n</header>", "<header>"],
+    ["Beende den Kopfbereich vor dem Hauptinhalt.", "<header><h1>Termine</h1>¦\n<main>", "</header>"]),
+  nav: tag("Die Navigation", "nav", "fasst die wichtigsten Links zur Orientierung zusammen.", '<a href="team.html">Team</a>', '<a href="index.html">Start</a>'),
+  main: task("Den Hauptinhalt erkennen", "main enthält den zentralen Inhalt für die Zielgruppe. Ein Absatz darin erklärt das Angebot.",
+    ["Öffne den Hauptbereich für neue AG-Mitglieder.", "¦\n  <p>Hier erfährst du, wie du mitmachst.</p>\n</main>", "<main>"],
+    ["Schließe den Hauptbereich vor dem Fußbereich.", "<main><p>Wir treffen uns mittwochs.</p>¦\n<footer>", "</main>"]),
+  footer: tag("Den Fußbereich markieren", "footer", "fasst abschließende Informationen wie Kontakt und Quellen zusammen.", "Kontakt", "Garten-AG"),
+  sources: task("Die Quellen gliedern", "Eine h2 kennzeichnet den Quellenabschnitt. Die Angaben selbst folgen in einem Absatz.",
+    ["Öffne die Unterüberschrift im Fußbereich.", "<footer>¦Quellen</h2></footer>", "<h2>"],
+    ["Öffne den Absatz für die Bildangabe.", "<h2>Fotos</h2>\n¦Eigene Aufnahme</p>", "<p>"]),
+  credit: task("Bildquellen nachvollziehbar machen", "Halte fest, wer das Werk erstellt hat, woher es stammt und unter welchen Bedingungen es genutzt werden darf. Die Angaben müssen zum konkreten Werk passen.",
+    ["Im Beispiel hat die Garten-AG das Bild fotografiert. Trage ihren Namen ein.", "<p>Foto: ¦ · eigene Aufnahme</p>", "Garten-AG"],
+    ["Das Beispielbild wurde unter CC BY 4.0 bereitgestellt. Ergänze die genaue Lizenzbezeichnung.", "<p>Foto: AG · Quelle: Schularchiv · Lizenz: ¦</p>", "CC BY 4.0"]),
+  cite: tag("Werktitel auszeichnen", "cite", "kennzeichnet den Titel eines Werks. Der Name der Person steht daneben.", "Der Gartenkalender", "Die Bienenwiese"),
+  report: task("Ein Testprotokoll gliedern", "Eine nummerierte Liste ol enthält je einen li-Eintrag pro beobachtetem Ergebnis.",
+    ["Öffne die nummerierte Liste im Testbericht.", "¦\n  <li>Der Rücklink führt zum Start.</li>\n</ol>", "<ol>"],
+    ["Kennzeichne den einzelnen Test als Listeneintrag.", "<ol>\n  ¦Der Tab zeigt Garten-AG.</li>\n</ol>", "<li>"]),
+  summary: task("Ein Protokoll aufklappen", "details umschließt den aufklappbaren Bereich. summary enthält die sichtbare Beschriftung.",
+    ["Öffne die Beschriftung.", "<details>\n  ¦Prüfung</summary>\n</details>", "<summary>"],
+    ["Schließe den ganzen aufklappbaren Bereich.", "<details>\n  <summary>Test</summary>\n  <p>Link funktioniert.</p>\n¦", "</details>"]),
+};
+
+function fitsGap(step, value) {
+  const clean = (s) => s.trim().replace(/\s+/g, " ").replace(/ >$/, ">");
+  const answer = clean(step[2]), input = clean(value);
+  return step[3] ? input === answer : input.toLowerCase() === answer.toLowerCase();
+}
+
+function gapFeedback(step, value) {
+  const input = value.trim(), answer = step[2];
+  if (!input) return "Trage zuerst etwas in die Lücke ein.";
+  if (step[3] && input.toLowerCase() === answer.toLowerCase())
+    return "Das passt fast. Vergleiche die Groß- und Kleinschreibung.";
+  if (answer.startsWith("<")) {
+    if (!input.startsWith("<") || !input.endsWith(">"))
+      return "Schreibe das ganze Tag mit beiden spitzen Klammern.";
+    if (answer.startsWith("</") && !input.startsWith("</"))
+      return "Hier endet ein Element. Wo muss der Schrägstrich stehen?";
+    if (!answer.startsWith("</") && input.startsWith("</"))
+      return "Hier beginnt ein Element. Überprüfe den Schrägstrich.";
+    return "Vergleiche den Namen des Tags mit seinem Gegenstück.";
+  }
+  if (answer.startsWith("#") && !input.startsWith("#")) return "Prüfe, welches Zeichen vor dem Namen stehen muss.";
+  if (answer.endsWith("px") && /^\d+$/.test(input)) return "Die Zahl braucht noch eine Einheit.";
+  if (answer === "1.5" && input.includes(",")) return "CSS verwendet für Dezimalzahlen einen Punkt.";
+  if (input.includes("=") || input.startsWith("<")) return "Die Lücke braucht nur einen Teil des Tags. Schau auf die Zeichen davor und danach.";
+  return "Vergleiche deine Eingabe mit dem Auftrag. Über „Regel anzeigen“ bekommst du einen Hinweis.";
+}
+
+return {drills,fitsGap,gapFeedback};
+},
+"practice-detection.js": function(require) {
+const { practiceMap, topicOf } = require("practice-map.js");
+// Compare only edits near the concept that was checked. This is a conservative
+// relevance filter, not an HTML validator. The regular checks decide correctness.
+const tags = {
+  heading:"h1|h2", paragraph:"p", strong:"strong|b", subheading:"h2|h3", sectionText:"h2|p",
+  emphasis:"em|i", doctype:"!doctype", language:"html", charset:"meta", title:"title|head", body:"body|h1",
+  bullets:"ul|li", steps:"ol|li", path:"a", external:"a", jump:"a|h2", back:"a",
+  dimensions:"img", detail:"p", picture:"img", decorative:"img", caption:"caption", columns:"th|td", rows:"tr|td", colspan:"td", rowspan:"td",
+  video:"video|source", audio:"audio|source", transcript:"video|audio|p", sheet:"link|style",
+  classes:"p", ids:"h1", card:"section|div|article", header:"header|h1", nav:"nav|a",
+  main:"main|p", footer:"footer", sources:"footer|h2", credit:"footer|p", cite:"cite",
+  report:"details|ol|li", summary:"details|summary",
+};
+const properties = {
+  color:"color", background:"background-color", line:"line-height", size:"font-size",
+  font:"font-family", align:"text-align", padding:"padding", margin:"margin", border:"border",
+  box:"box-sizing", width:"max-width", imageHeight:"height", marker:"list-style-type",
+};
+const clean = (s) => s.replace(/\s+/g, " ").trim();
+
+function cssEvidence(topic, css) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  if (topic === "cssRule") return clean(code);
+  const hits = [];
+  for (const rule of code.split("}")) {
+    const start = rule.indexOf("{");
+    if (start < 0) continue;
+    const selector = clean(rule.slice(0, start));
+    const body = rule.slice(start + 1);
+    if (topic === "classRule" || topic === "idRule") {
+      const match = topic === "classRule" ? /hinweis|ungerade|gerade|^\./i : /start|^#/i;
+      if (match.test(selector)) hits.push(selector + "{" + clean(body));
+      continue;
+    }
+    for (const part of body.split(";")) {
+      const declaration = clean(part);
+      if (declaration.toLowerCase().split(/[\s:]/)[0] === properties[topic])
+        hits.push(selector + "{" + declaration);
+    }
+  }
+  return hits.join(";");
+}
+
+function anchorEvidence(text, topic) {
+  const links = text.match(/<a\b[^<>]*>[^<]*/gi) || [];
+  return links.filter((link) => {
+    const href = link.match(/\bhref\s*=\s*["']?([^\s"'<>]+)/i)?.[1] || "";
+    if (!href) return false;
+    const external = /^https?:|^www\./i.test(href);
+    const jump = href.startsWith("#") || /^(ideen|ablauf)$/i.test(href);
+    if (topic === "external") return external;
+    if (topic === "jump") return jump;
+    return !external && !jump;
+  }).map(clean).join("");
+}
+
+function evidence(topic, draft, source, index) {
+  if (!tags[topic]) return cssEvidence(topic, draft.css || "");
+  let code = draft.html || "";
+  if (source === "t4a" && index >= 3) code = draft.contact || "";
+  if ((topic === "back" && source === "l5") || (source === "l16" && index === 2))
+    code = draft.pages?.find((p) => p.name === "kontakt.html")?.html || "";
+  // Ignore comments, inline image data and unrelated markup. Nothing extracted
+  // here is written to the learner's profile, exported or sent to a service.
+  const text = code.replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/data:image\/[^"'\s>]+/gi, "[image]");
+  if (topic === "path" || topic === "external") return anchorEvidence(text, topic);
+  if (topic === "jump") {
+    const titles = (text.match(/<h2\b[^<>]*\bid\s*=[^<>]*>[^<]*/gi) || []).map(clean).join("");
+    if (source === "l5") return index === 3 ? titles : anchorEvidence(text, topic);
+    if (source === "t2a") return index === 2 ? titles : anchorEvidence(text, topic);
+    return titles + anchorEvidence(text, topic);
+  }
+  if (topic === "bullets" || topic === "steps") {
+    const lists = topic === "bullets" ? /<ul\b[^>]*>[\s\S]*?(?:<\/ul>|$)/gi : /<ol\b[^>]*>[\s\S]*?(?:<\/ol>|$)/gi;
+    return (text.match(lists) || []).map(clean).join("");
+  }
+  const pattern = new RegExp("</?(?:" + tags[topic] + ")(?=[\\s/>]|$)[^<>]*(?:>[^<]*)?", "gi");
+  return (text.match(pattern) || []).map(clean).join("");
+}
+
+function forgetTopic(support, topic) {
+  support.items = support.items.filter((item) => topicOf(item) !== topic);
+}
+
+function remember(support, source, index, repeated = false, focus) {
+  const item = { source, index };
+  if (focus && topicOf({source, index, focus}) !== topicOf(item)) item.focus = focus;
+  const topic = topicOf(item);
+  const prior = support.items.find((entry) => topicOf(entry) === topic);
+  forgetTopic(support, topic);
+  support.items.unshift({ ...item, repeat: repeated || !!prior });
+}
+
+// One snapshot per open editor, released on navigation. Starting with the
+// current file prevents a reload or reopening a lesson from counting twice.
+function observeCode(support, source, initial, starter = {}) {
+  let previous = { ...initial };
+  const topics = practiceMap[source];
+  return (draft, checks) => {
+    if (support.paused) return false;
+    const before = support.items.length;
+    support.items = support.items.filter((item) =>
+      item.source !== source || (!checks[item.index]?.passed &&
+        topicOf(item) === topicOf({source, index:item.index, focus:checks[item.index]?.focus})));
+    let miss = -1;
+    if (checks.some((c) => !c.passed) && (draft.html !== previous.html || draft.css !== previous.css ||
+        draft.contact !== previous.contact || draft.pages !== previous.pages)) {
+      miss = checks.findIndex((c, i) => {
+        if (c.passed || c.compare || !topics[i]) return false;
+        const read = (d) => evidence(topicOf({source, index:i, focus:c.focus}), d, source, i);
+        const current = read(draft);
+        return current && current !== read(previous) && current !== read(starter);
+      });
+    }
+    previous = { ...draft };
+    // At most one new topic for a submission. Later, untouched requirements
+    // are not treated as a collection of errors.
+    if (miss !== -1) remember(support, source, miss, false, checks[miss].focus);
+    return miss !== -1 || before !== support.items.length;
+  };
+}
+
+function observeQuiz(support, source) {
+  const wrong = new Set();
+  return (answer, passed) => {
+    if (support.paused) return false;
+    if (passed) {
+      wrong.clear();
+      const before = support.items.length;
+      support.items = support.items.filter((item) => item.source !== source);
+      return support.items.length !== before;
+    }
+    if (wrong.has(answer)) return false;
+    wrong.add(answer);
+    if (wrong.size < 2) return false;
+    remember(support, source, 0, true);
+    return true;
+  };
+}
+
+return {forgetTopic,observeCode,observeQuiz};
+},
+"practice.js": function(require) {
+const { lessons } = require("content.js");
+const { lessonAccess } = require("state.js");
+const { topicOf } = require("practice-map.js");
+const { forgetTopic, observeCode, observeQuiz } = require("practice-detection.js");
+const { drills, fitsGap, gapFeedback } = require("practice-tasks.js");
+const { icon } = require("icons.js");
+const { esc } = require("html.js");
+function origin(source) {
+  const num = source.slice(1).split("-")[0].padStart(2, "0");
+  if (source.startsWith("t")) return "Training " + source.slice(1).toUpperCase();
+  if (source.startsWith("x")) return "Mini-Editor · Einheit " + num;
+  return (source.startsWith("q") ? "Verständnischeck" : "Praxisauftrag") + " · Einheit " + num;
+}
+
+function suggestions(state) {
+  if (state.support.paused) return [];
+  return state.support.items.filter(({source, repeat}) => {
+    if (!repeat) return false;
+    if (source.startsWith("t"))
+      return lessons.every((l) => l.group >= Number(source[1]) || state.completed.includes(l.id));
+    return lessonAccess(state, "l" + source.slice(1).split("-")[0]).unlocked;
+  });
+}
+
+function openDrill(item, parent, solved, returnTo) {
+  const drill = drills[topicOf(item)];
+  const dialog = document.createElement("dialog");
+  dialog.className = "quick-practice";
+  dialog.setAttribute("aria-labelledby", "quickTitle");
+  dialog.innerHTML = `<div class="dialog-heading">
+    <div><p class="eyebrow">Kurz üben · ${origin(item.source)}</p><h2 id="quickTitle">${esc(drill.title)}</h2></div>
+    <button class="icon-button" type="button" aria-label="Wiederholung schließen">${icon("close")}</button>
+  </div>
+  <div class="quick-steps"><span></span><progress max="2" value="0" aria-label="Gelöste Aufgaben"></progress></div>
+  <form>
+    <label for="quickAnswer" id="quickQuestion"></label>
+    <pre class="gap-code"><code></code></pre>
+    <div class="quick-entry">
+      <input id="quickAnswer" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="70"
+        placeholder="Deine Eingabe" aria-describedby="quickResult" autofocus>
+      <button class="button" type="submit">${icon("check")} Prüfen</button>
+    </div>
+  </form>
+  <p id="quickResult" role="status" aria-atomic="true"></p>
+  <div class="actions">
+    <button type="button" class="button" id="quickNext" hidden>Weiter ${icon("arrow")}</button>
+    <button type="button" class="text-link" id="quickHelp" aria-expanded="false" aria-controls="quickRule">Regel anzeigen</button>
+  </div>
+  <p id="quickRule" hidden>${esc(drill.rule)}</p>
+  <small class="muted">Nur zum Üben. Dein Entwurf und deine Punkte bleiben unverändert.</small>`;
+  if (parent.querySelector("#personalPractice, #supportSettings")) {
+    const link = document.createElement("a");
+    link.href = destination(item.source);
+    link.textContent = "Zur ursprünglichen Aufgabe";
+    link.id = "quickReturn";
+    link.hidden = true;
+    dialog.querySelector(".actions").append(link);
+  }
+  parent.append(dialog);
+  const el = (s) => dialog.querySelector(s);
+  const input = el("input"), next = el("#quickNext"), help = el("#quickHelp");
+  const rule = el("#quickRule"), result = el("#quickResult"), bar = el("progress");
+  let step = 0, finished = false;
+  function show() {
+    el(".quick-steps span").textContent = "Aufgabe " + (step + 1) + " von 2";
+    const [label, snippet] = drill.steps[step];
+    const [left, right] = snippet.split("¦");
+    el("label").textContent = label;
+    el("code").innerHTML = esc(left) + '<mark><span class="sr-only">Lücke</span><span aria-hidden="true">…</span></mark>' + esc(right);
+    el(".quick-entry").hidden = false;
+    input.value = "";
+    next.hidden = true;
+    help.hidden = false;
+    help.textContent = "Regel anzeigen";
+    help.setAttribute("aria-expanded", "false");
+    rule.hidden = true;
+    result.textContent = "";
+    result.className = "";
+    input.focus();
+  }
+  help.onclick = () => {
+    rule.hidden = !rule.hidden;
+    help.setAttribute("aria-expanded", String(!rule.hidden));
+    help.textContent = rule.hidden ? "Regel ausblenden" : "Regel anzeigen";
+  };
+  el("form").onsubmit = (e) => {
+    e.preventDefault();
+    if (!next.hidden || finished) return;
+    if (!fitsGap(drill.steps[step], input.value)) {
+      result.className = "open";
+      result.textContent = gapFeedback(drill.steps[step], input.value);
+      input.focus();
+      input.select();
+      return;
+    }
+    el("mark").textContent = input.value.trim();
+    el(".quick-entry").hidden = true;
+    result.className = "pass";
+    bar.value = step + 1;
+    next.hidden = false;
+    if (step === 0) {
+      result.textContent = "Richtig. Probiere es jetzt am zweiten Beispiel.";
+    } else {
+      finished = true;
+      help.hidden = true;
+      rule.hidden = false;
+      result.textContent = "Beide Aufgaben gelöst. Prüfe jetzt die passende Stelle in deinem eigenen Code.";
+      next.textContent = "Fertig";
+      if (el("#quickReturn")) el("#quickReturn").hidden = false;
+      solved();
+    }
+    next.focus();
+  };
+  next.onclick = () => {
+    if (finished) dialog.close();
+    else { step++; show(); }
+  };
+  el(".icon-button").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    dialog.remove();
+    if (finished && parent.isConnected) returnTo();
+  };
+  show();
+  dialog.showModal();
+  input.focus();
+}
+
+function destination(source) {
+  if (source.startsWith("t")) return "#training/" + source.slice(1);
+  if (source.startsWith("x")) return "#lesson/l" + source.slice(1).replace("-", "/");
+  return "#lesson/l" + source.slice(1) + (source.startsWith("q") ? "/quiz" : "/code");
+}
+
+function recommendation(item, overview) {
+  return `<div class="practice-pick">
+    <div><p class="eyebrow">Für dich · ${origin(item.source)}</p>
+      <strong>${esc(drills[topicOf(item)].title)}</strong>
+      <p>Dieses Thema war mehrmals offen. Übe es an zwei kurzen Beispielen.</p>
+    </div>
+    ${overview ? `<a href="${destination(item.source)}">Zur Aufgabe</a>` : ""}
+    <button class="button secondary" type="button" aria-haspopup="dialog" data-practise="${topicOf(item)}">${icon("code")} Kurz üben</button>
+  </div>`;
+}
+
+const controls = `<section class="panel support-controls" aria-labelledby="supportTitle">
+  <h2 class="panel-title" id="supportTitle">Deine Lernbegleitung</h2>
+  <div id="practiceList"></div>
+  <details><summary>Wie entstehen meine Empfehlungen?</summary>
+  <p>Wenn bei zwei verschiedenen Prüfversuchen dasselbe Thema offen bleibt, bekommst du zwei kleine Aufgaben dazu.
+  Beim Verständnischeck zählen zwei verschiedene falsche Antworten in derselben Runde. Tippen oder mehrmals auf „Prüfen“ klicken zählt nicht.</p>
+  <p>Nur der Prüfpunkt und ob er wiederholt offen war, kommen für diese Funktion in deinen lokalen Lernstand und die JSON-Sicherung. Es gibt keine Noten oder Punktabzüge.</p>
+  <div class="actions">
+    <button type="button" class="button secondary" id="practicePause"></button>
+    <button type="button" class="button secondary" id="practiceForget">Übungshinweise löschen</button>
+  </div></details><div role="status" id="supportMessage"></div>
+</section>`;
+
+// A controller belongs to this render only. On a profile change or import it
+// is replaced together with the editors, including all transient comparisons.
+function bindPractice(state, persist, dev) {
+  const parent = document.querySelector("#mainContent");
+  const support = state.support;
+  const home = parent.querySelector("#personalPractice");
+  const settings = parent.querySelector("#supportSettings");
+  const slots = new Map();
+  if (dev) return null;
+  if (settings) settings.innerHTML = controls;
+
+  function fill(host, items) {
+    if (!host) return;
+    host.hidden = items.length === 0;
+    host.innerHTML = items.map((item) => recommendation(item, host === home || !!settings)).join("");
+    for (const button of host.querySelectorAll("[data-practise]")) {
+      const topic = button.dataset.practise;
+      const item = items.find((entry) => topicOf(entry) === topic);
+      button.onclick = () => openDrill(item, parent, () => {
+        forgetTopic(support, topic);
+        persist();
+      }, () => {
+        paint();
+        const target = host.querySelector("[data-practise]") ||
+          host.closest(".exercise")?.querySelector("textarea") ||
+          host.closest(".training")?.querySelector("#trainingHelp:not([hidden]) #trainingEdit") ||
+          host.closest("section")?.querySelector("[data-revise], .quiz-option") ||
+          parent.querySelector("#startLearning, #supportTitle");
+        if (target?.id === "supportTitle") target.tabIndex = -1;
+        if (target?.id === "trainingEdit") target.click();
+        else (target || parent).focus();
+      });
+    }
+  }
+
+  function paint() {
+    const list = suggestions(state);
+    fill(home, list.slice(0, 1));
+    for (const [source, host] of slots) fill(host, list.filter((item) => item.source === source).slice(0, 1));
+    if (!settings) return;
+    const container = settings.querySelector("#practiceList");
+    fill(container, list);
+    if (!list.length) {
+      container.hidden = false;
+      container.textContent = support.paused
+        ? "Die Empfehlung ist pausiert. Neue Versuche werden nicht erfasst."
+        : "Zurzeit hast du keine offenen Empfehlungen. Hier findest du bei Bedarf passende Kurzaufgaben.";
+    }
+    const pause = settings.querySelector("#practicePause");
+    pause.textContent = support.paused ? "Lernbegleitung aktivieren" : "Lernbegleitung pausieren";
+    settings.querySelector("#practiceForget").disabled = !support.items.length;
+  }
+
+  if (settings) {
+    const info = settings.querySelector("#supportMessage");
+    settings.querySelector("#practicePause").onclick = () => {
+      support.paused = !support.paused;
+      persist();
+      paint();
+      info.textContent = support.paused ? "Lernbegleitung pausiert." : "Lernbegleitung aktiv.";
+    };
+    settings.querySelector("#practiceForget").onclick = () => {
+      if (!confirm("Nur die gemerkten Prüfpunkte und Empfehlungen löschen? Deine Entwürfe, Abschlüsse und Punkte bleiben erhalten.")) return;
+      support.items = [];
+      persist();
+      paint();
+      info.textContent = "Übungshinweise in diesem Lernstand gelöscht.";
+      settings.querySelector("#practicePause").focus();
+    };
+  }
+  paint();
+
+  return (source, host, initial, starter) => {
+    slots.set(source, host);
+    const observe = source.startsWith("q") ? observeQuiz(support, source) :
+      observeCode(support, source, initial, starter);
+    fill(host, suggestions(state).filter((item) => item.source === source).slice(0, 1));
+    return (...args) => {
+      if (!observe(...args)) return;
+      persist();
+      paint();
+    };
+  };
+}
+
+return {suggestions,bindPractice};
 },
 "nagold.js": function(require) {
 const { byId } = require("content.js");
@@ -2438,7 +3107,7 @@ function contactResult(c, pages, parse) {
     /^(?:\.\/)?index\.html(?:[?#].*)?$/.test(link.getAttribute("href").trim()) && link.textContent.trim()))
     return { passed: false, file, tip: 'Lege in kontakt.html einen Rücklink an. Setze href="index.html" und gib dem Link einen lesbaren Text.' };
   if (c.stylesheet && !linksStylesheet(doc))
-    return { passed: false, file, tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
+    return { passed: false, file, focus: "sheet", tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
   return { passed: true };
 }
 
@@ -2504,6 +3173,15 @@ function checkLesson(lesson, html, css, parse, pages = []) {
         passed = [...counts.values()].some((n) => n >= c.count);
       }
     }
+    // These combined criteria can require different kinds of practice.
+    if (!passed && lesson.id === "l6" && c.image &&
+        [...doc.querySelectorAll("img[src][alt]")].some((image) =>
+          image.getAttribute("src").trim() && image.getAttribute("alt").trim().length >= c.min &&
+          image.getAttribute("alt").trim() !== altPlaceholder))
+      return { label: c.label, passed, focus: "dimensions" };
+    if (!passed && lesson.id === "l1" && c.pair === "p" &&
+        [...doc.querySelectorAll("p")].some((p) => p.textContent.trim().length > 0 && p.textContent.trim().length < c.text))
+      return { label: c.label, passed, focus: "detail" };
     return { label: c.label, passed };
   });
 }
@@ -5909,11 +6587,11 @@ function exercisePanel(l) {
     .map((e, i) => {
       const id = exerciseId(l.id, i),
         isSolved = solved.has(id);
-      return `<details class="exercise" data-exercise="${i}"><summary><span class="exercise-type" data-type="${e.type}">${exerciseTypes[e.type]}</span> Übung ${i + 1}: ${esc(e.title)}<span class="exercise-solved" ${isSolved ? "" : "hidden"}> · ✓ gelöst</span></summary><p id="exTask${i}">${esc(e.task)}</p><div class="exercise-grid"><div><label class="editor-label" for="exCode${i}">${e.kind === "css" ? "CSS" : "HTML"}</label><div class="code-surface"><pre class="line-numbers" id="exLines${i}" aria-hidden="true"></pre><textarea class="code" id="exCode${i}" aria-describedby="exTask${i} exPos${i} editorHelp" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${Math.max(5, e.code.split("\n").length + 1)}">${esc(e.code)}</textarea></div><p class="editor-position" id="exPos${i}"></p><div class="actions"><button type="button" class="button" data-exercise-check="${i}">Übung prüfen</button><button type="button" class="button secondary" data-exercise-reset="${i}">Neu beginnen</button></div></div><div class="exercise-preview"><p class="muted">Vorschau</p><iframe title="Vorschau zu Übung ${i + 1}" sandbox=""></iframe></div></div><div class="exercise-result" id="exResult${i}" role="status" aria-atomic="true"></div></details>`;
+      return `<details class="exercise" data-exercise="${i}"><summary><span class="exercise-type" data-type="${e.type}">${exerciseTypes[e.type]}</span> Übung ${i + 1}: ${esc(e.title)}<span class="exercise-solved" ${isSolved ? "" : "hidden"}> · ✓ gelöst</span></summary><p id="exTask${i}">${esc(e.task)}</p><div class="exercise-grid"><div><label class="editor-label" for="exCode${i}">${e.kind === "css" ? "CSS" : "HTML"}</label><div class="code-surface"><pre class="line-numbers" id="exLines${i}" aria-hidden="true"></pre><textarea class="code" id="exCode${i}" aria-describedby="exTask${i} exPos${i} editorHelp" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${Math.max(5, e.code.split("\n").length + 1)}">${esc(e.code)}</textarea></div><p class="editor-position" id="exPos${i}"></p><div class="actions"><button type="button" class="button" data-exercise-check="${i}">Übung prüfen</button><button type="button" class="button secondary" data-exercise-reset="${i}">Neu beginnen</button></div></div><div class="exercise-preview"><p class="muted">Vorschau</p><iframe title="Vorschau zu Übung ${i + 1}" sandbox=""></iframe></div></div><div class="exercise-result" id="exResult${i}" role="status" aria-atomic="true"></div><div class="exercise-practice" hidden></div></details>`;
     })
     .join("")}</section>`;
 }
-function bindExercises(l, onStorageChange = () => {}) {
+function bindExercises(l, onStorageChange = () => {}, practise) {
   const list = exercises[l.id];
   if (!list || !$("#exercises")) return;
   document.querySelectorAll(".exercise").forEach((box) => {
@@ -5921,6 +6599,8 @@ function bindExercises(l, onStorageChange = () => {}) {
       e = list[i],
       code = box.querySelector("textarea"),
       frame = box.querySelector("iframe");
+    const files = () => e.kind === "css" ? { css:code.value } : { html:code.value };
+    const onCheck = practise?.("x" + l.id.slice(1) + "-" + (i + 1), box.querySelector(".exercise-practice"), files(), files());
     let pause;
     const show = () => {
       // CSS exercises are previewed on their fixed sample HTML.
@@ -5940,6 +6620,7 @@ function bindExercises(l, onStorageChange = () => {}) {
     box.querySelector("[data-exercise-check]").onclick = () => {
       const results = checkExercise(e, code.value),
         ok = results.every((r) => r.passed);
+      onCheck?.(files(), results);
       box.querySelector(".exercise-result").innerHTML = `<ul class="criteria">${results.map((r) => `<li class="${r.passed ? "pass" : "fail"}"><span aria-hidden="true">${r.passed ? "✓" : "○"}</span> ${esc(r.label)}<span class="sr-only">${r.passed ? ": erfüllt" : ": noch offen"}</span></li>`).join("")}</ul>${ok ? `<p class="exercise-remember"><strong>Merke:</strong> ${esc(e.remember)}</p>` : `<p>Noch nicht ganz. Vergleiche die offenen Punkte mit deinem Code und der Vorschau.</p><button type="button" class="text-link" data-exercise-hint aria-expanded="false" aria-controls="exHint${i}">Tipp anzeigen</button><p class="exercise-hint" id="exHint${i}" hidden><strong>Tipp:</strong> ${esc(exerciseHints[exerciseId(l.id, i)])}</p>`}`;
       const hintButton = box.querySelector("[data-exercise-hint]");
       if (hintButton)
@@ -6044,6 +6725,7 @@ const { versionHistory } = require("version-history.js");
 const { bindDisplayOptions } = require("display.js");
 const { bindSidebarDivider } = require("sidebar.js");
 const { glossary } = require("glossary.js");
+const { bindPractice } = require("practice.js");
 const { trainings } = require("training-sets.js");
 const { canTrain, trainingInvite, trainingView, bindTraining } = require("training.js");
 const { hasWork, remainingTask } = require("continuation.js");
@@ -6398,7 +7080,7 @@ function overview() {
   const task = resumeTask(next);
   return `<section class="hero"><div class="hero-copy"><p class="eyebrow">BPE2 · Gemeinsames Projekt und eigene Webseite</p><h2>Eine Webseite<br>für die Garten-AG</h2><p>Baue mit deiner Klasse die Webseite „Unser Schulgarten“ Schritt für Schritt auf. Danach entwickelst du eine eigene statische Webseite zu deinem Thema.</p>${task ? `<p class="resume-unit">Einheit ${next.id.slice(1).padStart(2, "0")} · ${esc(next.title)}</p>` : ""}<div class="actions"><a class="button" id="startLearning" href="${next ? `#lesson/${next.id}${task ? "/weiter" : ""}` : "#achievements"}">${task?.label || (!next ? "Meine Erfolge ansehen" : state.completed.length ? "Weiterlernen" : "Jetzt starten")}</a><button class="button secondary" type="button" data-catalog-jump="catalogTitle">Alle Einheiten ansehen</button><a class="hero-lab-link" href="#lab">Freies Labor</a></div></div><div class="hero-art"><span>&lt;idee&gt; → &lt;webseite&gt;</span></div></section>
  <div class="stats"><div class="stat"><strong>${state.completed.length} / ${lessons.length}</strong><small>Lerneinheiten abgeschlossen</small></div><div class="stat"><strong>${xp(state)}</strong><small>XP gesammelt</small></div><div class="stat"><strong>${nagold(state)}</strong><small>Erfahrungspunkte (EP)</small></div><div class="stat"><strong>Dein Projekt</strong><small>Eine eigene statische Webseite</small></div></div>
- ${lessonCatalog()}${resumePanel()}${practiceSuggestion(state)}`;
+ <div id="personalPractice" hidden></div>${lessonCatalog()}${resumePanel()}${practiceSuggestion(state)}`;
 }
 const phaseDescriptions = [
   "Deine ersten Texte und ein vollständiges HTML-Grundgerüst.",
@@ -6511,7 +7193,7 @@ function lessonView(l) {
   const done = state.completed.includes(l.id),
     first = l.id === "l1",
     extras = `${exercisePanel(l)}${lessonExtension(l)}${caseStudyPanel(l.id)}`;
-  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div>${done && lessons[lessons.indexOf(l) + 1]?.group !== l.group ? trainingInvite(l.group + 1, state, developerMode) : ""}<section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
+  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="workPractice" hidden></div><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div><button type="button" id="reviewNext" class="button" hidden><span></span>${icon("arrow")}</button>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p><div id="quizPractice" hidden></div></section><section class="panel" id="selfCheck"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div>${done && lessons[lessons.indexOf(l) + 1]?.group !== l.group ? trainingInvite(l.group + 1, state, developerMode) : ""}<section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
 }
 // Reiter für index.html, alle Unterseiten und style.css.
 function fileTabs(d) {
@@ -6568,9 +7250,10 @@ function showReview() {
   panel.focus({ preventScroll: true });
   panel.scrollIntoView({ block: "start" });
 }
-function check(l) {
+function check(l, onCheck) {
   capture();
   const results = evaluateDraft(l, draft());
+  onCheck?.(draft(), results);
   $("#taskFeedback").dataset.checked = "true";
   updateCompletionStatus(l, results);
   return results.every((r) => r.passed);
@@ -6626,7 +7309,7 @@ function files() {
   capture();
   return projectFiles(draft());
 }
-function bindStudio(l) {
+function bindStudio(l, onCheck) {
   $("#runButton").onclick = run;
   $("#largePreviewButton").onclick = () => {
     run();
@@ -6895,7 +7578,7 @@ function bindStudio(l) {
     }
   };
   $("#checkButton")?.addEventListener("click", () => {
-    check(l);
+    check(l, onCheck);
     showReview();
   });
   $("#resetButton").onclick = () => {
@@ -7160,7 +7843,7 @@ function render(followRoute = false) {
         (l) => viewLessonAccess(l.id).unlocked || state.notes[l.id],
       ),
       hidden = lessons.length - notable.length;
-    html = rememberedRules() + reviewPanel(state) + notable
+    html = '<div id="supportSettings"></div>' + rememberedRules() + reviewPanel(state) + notable
       .map(
         (l) =>
           `<section class="panel"><h2 class="panel-title"><a href="#lesson/${l.id}">Einheit ${l.id.slice(1).padStart(2, "0")}: ${esc(l.title)}</a></h2><label for="notes-${l.id}">Deine Notizen</label><textarea class="notes" id="notes-${l.id}" data-note="${l.id}" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>`,
@@ -7200,19 +7883,23 @@ function render(followRoute = false) {
     if (current) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  const practise = bindPractice(state, save, developerMode);
   if (training && $("#trainingTitle")) {
     bindTraining(training, state.training[training.key], (draft) => {
       if (developerMode) return;
       state.training[training.key] = draft;
       save();
-    }, (files) => download(`WebLab-Training-${training.key}.zip`, zipFiles(files)));
+    }, (files) => download(`WebLab-Training-${training.key}.zip`, zipFiles(files)), practise);
   }
-  if ($("#htmlEditor")) bindStudio(l || byId("l1"));
+  const trackWork = l && practise?.(l.id, $("#workPractice"), draft(),
+    startingDraft({ ...state.drafts, [l.id]: undefined }, l.id));
+  if ($("#htmlEditor")) bindStudio(l || byId("l1"), trackWork || null);
   if (l) {
+    const trackQuiz = practise?.("q" + l.id.slice(1), $("#quizPractice"));
     bindCompare(l.id);
     bindBoxModel();
     bindSelectorHelper();
-    bindExercises(l, updateStorageStatus);
+    bindExercises(l, updateStorageStatus, practise);
     // #lesson/<id>/<n> opens exercise n directly (from the home suggestion).
     const target = document.querySelector(`.exercise[data-exercise="${Number(route.split("/")[2]) - 1}"]`);
     if (target) {
@@ -7227,7 +7914,7 @@ function render(followRoute = false) {
         (link.onclick = (e) => {
           e.preventDefault();
           if (link.dataset.lessonAnchor === "review") {
-            check(l);
+            check(l, trackWork);
             showReview();
             return;
           }
@@ -7257,6 +7944,7 @@ function render(followRoute = false) {
       (b) =>
         (b.onclick = () => {
           const ok = Number(b.dataset.answer) === l.answer;
+          trackQuiz?.(Number(b.dataset.answer), ok);
           document
             .querySelectorAll("[data-answer]")
             .forEach((option) => option.setAttribute("aria-pressed", String(option === b)));
@@ -7290,7 +7978,7 @@ function render(followRoute = false) {
         openProfile("Speichere zuerst dein Schülerkürzel und deine Klasse. Danach kannst du die Einheit abschließen.");
         return;
       }
-      if (!check(l)) {
+      if (!check(l, trackWork)) {
         $("#completionResult").textContent =
           "Erfülle zuerst die technischen Kriterien des Praxisauftrags.";
         showReview();
@@ -7347,6 +8035,10 @@ function render(followRoute = false) {
         save();
       }),
   );
+  if (followRoute && l && ["code", "quiz"].includes(route.split("/")[2])) {
+    updateHeaderOffset();
+    return continueLesson(l, route.split("/")[2]);
+  }
   if (followRoute && l && route.split("/")[2] === "weiter" && hasWork(l, state) && !developerMode) {
     updateHeaderOffset();
     return continueLesson(l);

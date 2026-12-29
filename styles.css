@@ -3172,3 +3172,65 @@ dialog::backdrop {
   .training-tab { min-height: 1.5rem; }
   .training .code-surface :is(textarea.code, .line-numbers) { height: 12rem; }
 }
+
+/* Short individual repetitions stay separate from the learner's editor. */
+#personalPractice { margin-bottom: 1.5rem; }
+.practice-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .85rem;
+  padding: .95rem 1.1rem;
+  margin: .8rem 0;
+  background: var(--quiet-metal);
+  border: 1px solid var(--metal-rim);
+  border-inline-start: .22rem solid var(--brand);
+  border-radius: .85rem;
+}
+.practice-pick > div { flex: 1 1 17rem; min-width: 0; overflow-wrap: anywhere; }
+.practice-pick .eyebrow { margin: 0 0 .25rem; }
+.practice-pick p:not(.eyebrow) { color: var(--muted); font-size: .92rem; margin: .2rem 0 0; }
+.practice-pick strong { font-size: 1.08rem; }
+.support-controls summary { margin-top: 1rem; cursor: pointer; color: var(--brand); font-weight: 650; }
+#supportMessage:not(:empty) { margin-top: .75rem; }
+dialog.quick-practice {
+  width: min(39rem, calc(100% - 1.5rem));
+  max-width: none;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.quick-practice .dialog-heading { gap: .8rem; }
+.quick-practice .dialog-heading h2 { font-size: clamp(1.3rem, 4vw, 1.65rem); line-height: 1.2; }
+.quick-steps, .quick-entry { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.quick-steps { margin: .9rem 0 1.25rem; color: var(--brand); font-size: .9rem; font-weight: 650; }
+.quick-steps progress { height: .6rem; flex: 1; min-width: 3rem; accent-color: var(--green); }
+.quick-practice label { font-size: 1rem; }
+.quick-practice .gap-code {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--metal-rim);
+  padding: 1rem;
+  border-radius: .65rem;
+  margin: .9rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.quick-practice code { color: inherit; background: none; padding: 0; font-size: .97rem; }
+.quick-practice mark {
+  color: var(--accent-text);
+  background: var(--accent);
+  padding: .08rem .4rem;
+  border-radius: .28rem;
+  font-weight: bold;
+}
+.quick-entry input { flex: 1 1 12rem; min-width: 0; font-family: Consolas, monospace; }
+.quick-entry .button { min-height: 2.8rem; }
+#quickResult:empty { display: none; }
+#quickResult { margin: .9rem 0 0; font-weight: 600; }
+#quickResult.pass { color: var(--green); }
+#quickRule { padding-inline-start: .75rem; border-inline-start: .2rem solid var(--brand); }
+.quick-practice small { display: block; margin-top: 1.2rem; }
+.quick-practice [hidden] { display: none; }

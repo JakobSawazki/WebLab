@@ -78,6 +78,7 @@ export function trainingView(t, dev) {
           <p id="trainingThought" hidden></p>
           <p id="trainingHint" hidden></p>
         </div>
+        <div id="trainingPractice" hidden></div>
         <div id="trainingDone" hidden>
           <h3>Erkläre dein Ergebnis</h3><p>${esc(t.explain)}</p>
           ${t.key.endsWith("a") ? `<a href="#training/${t.key[0]}b">Aufgabe B öffnen ${icon("arrow")}</a>` : '<a href="#path">Zurück zum Lernpfad</a>'}
@@ -110,11 +111,12 @@ function evaluate(t, draft) {
   return t.goals.map((g) => results.get(g));
 }
 
-export function bindTraining(t, saved, persist, exportFiles) {
+export function bindTraining(t, saved, persist, exportFiles, practise) {
   const root = document.querySelector(".training");
   const find = (s) => root.querySelector(s);
   const fields = trainingFields(t);
   const draft = Object.fromEntries(fields.map((f) => [f, saved?.[f] || ""]));
+  const onCheck = practise?.("t" + t.key, find("#trainingPractice"), draft);
   const editors = {}, marks = [...root.querySelectorAll(".goal-mark")];
   const buttons = [...root.querySelectorAll("[data-train-file]")];
   const help = find("#trainingHelp"), done = find("#trainingDone"), result = find("#trainingResult");
@@ -183,6 +185,7 @@ export function bindTraining(t, saved, persist, exportFiles) {
     refresh();
     checked = true;
     const checks = evaluate(t, draft);
+    if (interactive) onCheck?.(draft, checks);
     const open = checks.findIndex((c) => !c.passed);
     marks.forEach((mark, i) => {
       mark.textContent = checks[i].passed ? "✓" : i + 1;

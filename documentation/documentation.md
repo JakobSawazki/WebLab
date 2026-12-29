@@ -1,6 +1,6 @@
 # WebLab · Projektstand und Übergabe
 
-29. Dezember 2026 · Codex · **Version 1.64.0**
+29. Dezember 2026 · Codex · **Version 1.65.0**
 
 [WebLab öffnen](https://jakobsawazki.github.io/WebLab/) · [Repository](https://github.com/JakobSawazki/WebLab) · [Frühere Projektstände bis 1.61.0](verlauf.md)
 
@@ -32,6 +32,16 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 3. Das End-Tag von strong einmal absichtlich weglassen. Die Klasse vergleicht die Darstellung des Browsers mit der Rückmeldung von WebLab. Das Wort bleibt beim Einfügen der Tags erhalten.
 4. Über „Auftrag prüfen“ die Ergebnisse vergleichen. Jede Person erklärt eine Stelle im eigenen Code und notiert eine offene Frage. Nach dem Verständnischeck und der Selbstkontrolle folgt der Abschluss.
 
+## Änderungen in 1.65.0
+
+**Individuelle Lernbegleitung.** 58 Themen mit je zwei kurzen Codeaufgaben. Berücksichtigt werden alle 16 Praxisaufträge und Verständnischecks, 40 Übungen im Mini-Editor und acht Etappentrainings. Das freie Labor und der Entwicklermodus erzeugen keine Empfehlungen.
+
+1. Bei einer ausdrücklichen Prüfung zählt höchstens ein offener Punkt mit relevant geänderter Eingabe. Startcode, Live-Vorschau, Doppelklick und reine Textabweichungen von der Klassenvorgabe lösen keine Empfehlung aus. Bei Quizfragen zählen zwei verschiedene Fehlantworten innerhalb derselben Runde.
+2. Bleibt ein Thema bei zwei Versuchen offen, erscheint „Kurz üben“. Die Schüler füllen zwei Lücken aus und können die Regel einblenden. Die Aufgaben verändern weder den Entwurf noch XP, EP oder Freischaltungen. Nach einer erfolgreichen Kurzrunde oder erneuter erfolgreicher Prüfung des betreffenden Punkts verschwindet die Empfehlung.
+3. Die Startseite zeigt eine aktuelle Empfehlung. „Meine Notizen“ enthält alle offenen Vorschläge, Rücksprünge und unter „Wie entstehen meine Empfehlungen?“ die Schaltflächen zum Pausieren und Löschen. Abgebrochene Kurzrunden beginnen erneut bei der ersten Lücke.
+
+**Datenschutz und Grenzen.** Im lokalen Lernstand und in der JSON-Sicherung bleibt pro Thema nur eine vordefinierte Prüfpunktkennung mit dem Merkmal „wiederholt“ erhalten. Es gibt keinen zusätzlichen Codeverlauf, keine Zeitstempel und keine Übertragung. Die Erkennung vergleicht relevante Codeabschnitte im geöffneten Editor. Ein Hinweis ist eine Lernhilfe, keine Diagnose. Unbekannte Schreibweisen und Überschneidungen zwischen Kriterien können zu fehlenden oder ungenauen Vorschlägen führen.
+
 ## Änderungen in 1.64.0
 
 **Ohne Vorlage üben** erscheint am Ende der Einheiten 03, 08, 12 und 16 und unter der jeweiligen Etappe im [Lernpfad](https://jakobsawazki.github.io/WebLab/#path). Die bisherigen Einheiten müssen lückenlos abgeschlossen sein. Jede Aufgabe dauert etwa fünf bis zehn Minuten. Die Aufgaben sind freiwillig und verändern weder XP und EP noch Freischaltungen.
@@ -56,7 +66,7 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 
 ## Änderungen in 1.62.0
 
-Einheiten 01 bis 09 bieten Vergleiche von Code und Wirkung. In 01 bis 04 lässt sich die vereinfachte Werkstatt über „Mehr Werkzeuge“ erweitern. Alle Einheiten zeigen den nächsten offenen Prüfschritt. „Stelle zeigen“ führt zu erkannten Textstellen. WebLab berücksichtigt bei ausgewählten Tag-Paaren den eingegebenen Quelltext. Abweichende Formulierungen vom Klassentext lassen den Abschluss weiter zu. Geprüft werden auch Folgen aus Überschrift und Absatz, zusammengehörige Listeneinträge, Sprungziele, Bildangaben und die Verknüpfung der Kontaktseite.
+Vergleiche von Code und Wirkung in 01 bis 09, vereinfachte Werkstatt in 01 bis 04, Hinweise zum nächsten Prüfschritt und zu erkannten Textstellen. WebLab berücksichtigt bei ausgewählten Tag-Paaren den eingegebenen Quelltext. Abweichende Formulierungen vom Klassentext lassen den Abschluss weiter zu.
 
 Die Beispiele sind didaktisch vereinfachte Vergleiche. Der eigene Code läuft in einer isolierten Vorschau. Externe Ressourcen, Navigation und Skripte sind eingeschränkt. Das exportierte Projekt im Browser testen, insbesondere Links, Medien, Pfade und schmale Ansichten. Den Aussaat-Clip separat unter `medien/aussaat.webm` ablegen. Dateien in Notepad++ bearbeiten, mit Strg+S speichern und im Browser mit F5 neu laden.
 
@@ -76,6 +86,7 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 | Start, Oberfläche und Gestaltung | `index.html`, `styles.css`, `development/src/app.js`, `icons.js`, `display.js`, `sidebar.js` |
 | Inhalte und Reihenfolge | `development/src/content.js`, `journey.js`, `guidance.js`, `compare.js`, `version-history.js` |
 | Werkstatt und Rückmeldung | `development/src/coach.js`, `checks.js`, `continuation.js`, `editor.js`, `pages.js`, `inspector.js`, `export.js` |
+| Lernbegleitung | `development/src/practice-map.js`, `practice-detection.js`, `practice-tasks.js`, `practice.js`. Die Reihenfolge der Kriterien muss zur Zuordnung passen. |
 | Weitere Übungen | `development/src/exercises.js`, `exercise-panel.js`, `debugging.js`, `extensions.js`, `review.js`, `glossary.js` |
 | Lokale Daten | `development/src/state.js`, `exercise-state.js`, `nagold.js` für EP, `profile.js` |
 | Prüfungen und Build | `development/tests/`, `development/tools/`, `.github/workflows/pages.yml` |
@@ -87,11 +98,9 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 
 ## Prüfung und offene Punkte
 
-**1.64.0 lokal am 29.12.2026.** 85 Node-Tests und je 495 Browserprüfungen in Edge und Chrome bestanden. Beim direkten Dateistart ohne Netz in einem separaten Testprofil alle 16 Einheiten der Reihe nach abgeschlossen und die acht Trainingsaufgaben gelöst. Alle acht ZIP-Inhalte mit den Eingaben verglichen. Neuladen, geänderten Lösungsstand, alte Lernstände, gesperrte Direktlinks, Entwicklermodus, helle und dunkle Ansicht sowie schmale Fenster ab 360 Pixel getestet. Die Erprobung im Unterricht steht noch aus.
+**1.65.0 am 29.12.2026.** 91 Node-Tests und je 513 Browserprüfungen in Edge und Chrome bestanden. Unter anderem Doppelklick, fremde Codeänderung, Korrektur, Kurzaufgabe, Wiederaufruf nach Neuladen, Sperren, Pause, gezieltes Löschen sowie Übernahme alter Sicherungen getestet. Beim direkten Dateistart alle 16 Einheiten mit einem separaten Testprofil der Reihe nach abgeschlossen. Alle 116 Lücken bei 375 Pixel Breite im hellen Modus gelöst. Nach Schließen der Dialoge waren Vorschlagsliste und gespeicherte Prüfpunkte leer. Die Erprobung im Unterricht steht noch aus.
 
-**1.64.0 online am 29.12.2026.** [Pages-Lauf 52564885428 für Commit 1d71394](https://github.com/JakobSawazki/WebLab/actions/runs/52564885428) erfolgreich mit 85 Tests und 495 Browserprüfungen. Die ausgelieferten Dateien index.html, styles.css und weblab.js stimmen nach Vereinheitlichung der Zeilenenden mit dem lokalen Veröffentlichungspaket überein. Auf GitHub Pages mit einem separaten Testprofil den Wiedereinstieg in Einheit 01, gesperrten Trainingszugang, alle acht Aufgabenlinks in der Entwicklungsvorschau, beide Hilfestufen und die Werkstattansicht kontrolliert.
-
-**Vorherige Veröffentlichungen.** [1.63.0 mit Commit 7138877](https://github.com/JakobSawazki/WebLab/actions/runs/52562322362) und [1.62.0 mit Commit b48ae73](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) erfolgreich ausgeliefert. Die drei Startdateien stimmten jeweils nach Vereinheitlichung der Zeilenenden mit dem lokalen Paket überein.
+**Vorherige Veröffentlichungen.** [1.64.0](https://github.com/JakobSawazki/WebLab/actions/runs/52564885428), [1.63.0](https://github.com/JakobSawazki/WebLab/actions/runs/52562322362) und [1.62.0](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) erfolgreich ausgeliefert. Die drei Startdateien stimmten jeweils nach Vereinheitlichung der Zeilenenden mit dem lokalen Paket überein.
 
 **Wartungshinweis** aus dem erfolgreichen Pages-Lauf vom 29.12.2026. GitHub meldet für mehrere ältere Veröffentlichungsaktionen noch Node 20 als Ziel und führt sie mit Node 24 aus. Beim nächsten Wartungstermin die Versionen der Actions prüfen. Die Warnung betrifft die Veröffentlichung und hat keine Auswirkung auf den Dateistart der Lernenden.
 

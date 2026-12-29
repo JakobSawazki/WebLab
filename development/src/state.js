@@ -1,3 +1,4 @@
+import { normalizeSupport } from "./practice-map.js";
 import { trainings, trainingFields, TRAINING_LIMIT } from "./training-sets.js";
 import { lessons, byId } from "./content.js";
 import { nagoldRows } from "./nagold.js";
@@ -12,6 +13,7 @@ export const blank = () => ({
   profile: { name: "", className: "" },
   drafts: {},
   training: {},
+  support: normalizeSupport(),
   completed: [],
   completedAt: {},
   checks: {},
@@ -27,6 +29,7 @@ export const validProfile = (name) => /^[A-ZÄÖÜ]{3}\.[A-ZÄÖÜ]{3}$/u.test(n
 export function normalize(raw) {
   if (!record(raw)) throw new Error("Die Sicherung enthält keinen Lernstand.");
   const s = blank();
+  s.support = normalizeSupport(raw.support);
   s.profile = {
     name: clip(raw.profile?.name, 7).toUpperCase(),
     className: clip(raw.profile?.className, 20),

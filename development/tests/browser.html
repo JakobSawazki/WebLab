@@ -1398,7 +1398,115 @@
       trainingStored.training["3a"].css === ".hinweis {color:teal}" &&
       trainingStored.drafts.l3.html === "Mein Klassenprojekt" &&
       trainingStored.completed.length === lessons.length, "Training bleibt getrennt gespeichert, alle Abschlüsse bleiben erhalten");
+    // Only the explicit check of a revised attempt can start a recommendation.
+    await gotoTask("3b");
+    train("[data-train-file=css]").click();
+    for (const value of ["oops","ohneEinheit"]) {
+      trainInput("css", ".karte {padding:" + value + "}");
+      train("#trainingCheck").click();
+    }
+    assert(train('#trainingPractice [data-practise="padding"]'),
+      "Training · auch bei anderen offenen Punkten wird der bearbeitete CSS-Fehler erkannt");
+    trainInput("css", ".karte {padding:1rem}");
+    train("#trainingCheck").click();
+    assert(train("#trainingPractice").hidden, "Training · ein korrigierter Prüfpunkt beendet die Empfehlung");
     trainingFrame.remove();
+
+    const coachFrame = document.createElement("iframe");
+    coachFrame.style.cssText = "width:360px;height:740px;border:0";
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(blank()));
+    const coachLoad = new Promise((resolve) => (coachFrame.onload = resolve));
+    coachFrame.src = "/#lesson/l1";
+    document.body.append(coachFrame);
+    await coachLoad;
+    const fieldIn = (selector) => coachFrame.contentDocument.querySelector(selector);
+    const getSnapshot = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const visit = async (hash) => {
+      coachFrame.contentWindow.location.hash = hash;
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    };
+    const tryEditor = (value) => {
+      const field = fieldIn("#htmlEditor");
+      field.value = value;
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+      fieldIn("#checkButton").click();
+    };
+    const broken = "<h1>Schulgarten</h2>";
+    tryEditor("<h1>Garten");
+    fieldIn("#checkButton").click();
+    tryEditor("<h1>Garten<p>Eine andere Stelle.</p>");
+    assert(fieldIn("#workPractice").hidden, "Kein Hinweis durch Doppelklick oder eine andere Textstelle");
+    tryEditor(broken);
+    assert(fieldIn('#workPractice [data-practise="heading"]') && getSnapshot().completed.length === 0,
+      "Nach zwei bearbeiteten Überschriften kommt eine gezielte Wiederholung");
+    const untouched = JSON.stringify(getSnapshot().drafts);
+    fieldIn("#workPractice button").click();
+    assert(fieldIn(".quick-practice").open && coachFrame.contentDocument.activeElement.id === "quickAnswer" &&
+      fieldIn(".quick-practice").scrollWidth <= fieldIn(".quick-practice").clientWidth + 1,
+      "Wiederholung ist mit der Tastatur erreichbar und passt in ein schmales Fenster");
+    fieldIn(".quick-practice .icon-button").click();
+    await visit("#home");
+    assert(fieldIn("#personalPractice button") && fieldIn("#personalPractice a").hash === "#lesson/l1/code",
+      "Nach Abbruch bleibt die Empfehlung auf der Startseite sichtbar");
+    const refreshedCoach = new Promise((resolve) => (coachFrame.onload = resolve));
+    coachFrame.src = "/?support-check=1#notes";
+    await refreshedCoach;
+    assert(fieldIn("#practiceList button"), "Hinweis bleibt nach Neuladen erhalten");
+    fieldIn("#practiceList button").click();
+    const tryGap = (v) => {
+      fieldIn("#quickAnswer").value = v;
+      fieldIn(".quick-practice form").requestSubmit();
+    };
+    tryGap("h1");
+    assert(fieldIn("#quickResult").textContent.includes("Klammern") && fieldIn("#quickNext").hidden,
+      "Fehlende Klammern lösen eine gezielte Rückmeldung aus");
+    fieldIn("#quickHelp").click();
+    assert(!fieldIn("#quickRule").hidden && fieldIn("#quickRule").textContent.includes("<h1>"),
+      "Eine Regel erscheint nur auf Wunsch");
+    tryGap("<h1>");
+    fieldIn("#quickNext").click();
+    tryGap("</h1>");
+    assert(!getSnapshot().support.items.some((i) => i.repeat) &&
+      getSnapshot().completed.length === 0 && JSON.stringify(getSnapshot().drafts) === untouched &&
+      fieldIn(".quick-steps progress").value === 2, "Zwei Lücken gelöst, Entwurf und Abschlüsse unverändert");
+    fieldIn("#quickReturn").click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert(fieldIn("#htmlEditor").value === broken && fieldIn("#workPractice").hidden &&
+      coachFrame.contentDocument.activeElement.id === "htmlEditor", "Direkter Rücksprung zum eigenen unveränderten Code");
+    const answers = [...coachFrame.contentDocument.querySelectorAll("[data-answer]")];
+    const wrong = answers.filter((b) => Number(b.dataset.answer) !== lessons[0].answer);
+    wrong[0].click(); wrong[0].click();
+    assert(fieldIn("#quizPractice").hidden, "Eine wiederholte Antwort zählt nur einmal");
+    wrong[1].click();
+    assert(!fieldIn("#quizPractice").hidden, "Zwei unterschiedliche Fehlantworten führen zu einer Empfehlung");
+    answers[lessons[0].answer].click();
+    assert(fieldIn("#quizPractice").hidden && getSnapshot().quiz.l1, "Die richtige Antwort räumt den Quizhinweis auf");
+    const mini = fieldIn(".exercise");
+    mini.open = true;
+    for (const text of ["Test","Weiter"]) {
+      mini.querySelector("textarea").value = "<h1>" + text + "<h1>";
+      mini.querySelector("[data-exercise-check]").click();
+    }
+    assert(mini.querySelector('[data-practise="heading"]'), "Mini-Editor schlägt einen passenden Kurzversuch vor");
+    await visit("#notes");
+    fieldIn(".support-controls summary").click();
+    fieldIn("#practicePause").click();
+    const paused = JSON.stringify(getSnapshot().support);
+    await visit("#lesson/l1");
+    tryEditor("<p>Kurz</p>"); tryEditor("<p>Weiter</p>");
+    assert(JSON.stringify(getSnapshot().support) === paused && fieldIn("#workPractice").hidden,
+      "Pausierte Begleitung erfasst keine neuen Versuche");
+    await visit("#notes");
+    fieldIn(".support-controls summary").click();
+    fieldIn("#practicePause").click();
+    coachFrame.contentWindow.confirm = () => false;
+    fieldIn("#practiceForget").click();
+    assert(getSnapshot().support.items.length > 0, "Abbrechen erhält gemerkte Hinweise");
+    coachFrame.contentWindow.confirm = () => true;
+    fieldIn("#practiceForget").click();
+    assert(getSnapshot().support.items.length === 0 && getSnapshot().quiz.l1 &&
+      getSnapshot().drafts.l1.html === "<p>Weiter</p>", "Löschen betrifft nur die gespeicherten Prüfpunkte");
+    coachFrame.remove();
     const practiceState = blank();
     practiceState.completed = ["l1", "l2"];
     practiceState.drafts.l1 = {

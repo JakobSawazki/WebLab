@@ -63,7 +63,7 @@ function contactResult(c, pages, parse) {
     /^(?:\.\/)?index\.html(?:[?#].*)?$/.test(link.getAttribute("href").trim()) && link.textContent.trim()))
     return { passed: false, file, tip: 'Lege in kontakt.html einen Rücklink an. Setze href="index.html" und gib dem Link einen lesbaren Text.' };
   if (c.stylesheet && !linksStylesheet(doc))
-    return { passed: false, file, tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
+    return { passed: false, file, focus: "sheet", tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
   return { passed: true };
 }
 
@@ -129,6 +129,15 @@ export function checkLesson(lesson, html, css, parse, pages = []) {
         passed = [...counts.values()].some((n) => n >= c.count);
       }
     }
+    // These combined criteria can require different kinds of practice.
+    if (!passed && lesson.id === "l6" && c.image &&
+        [...doc.querySelectorAll("img[src][alt]")].some((image) =>
+          image.getAttribute("src").trim() && image.getAttribute("alt").trim().length >= c.min &&
+          image.getAttribute("alt").trim() !== altPlaceholder))
+      return { label: c.label, passed, focus: "dimensions" };
+    if (!passed && lesson.id === "l1" && c.pair === "p" &&
+        [...doc.querySelectorAll("p")].some((p) => p.textContent.trim().length > 0 && p.textContent.trim().length < c.text))
+      return { label: c.label, passed, focus: "detail" };
     return { label: c.label, passed };
   });
 }

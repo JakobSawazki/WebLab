@@ -66,11 +66,11 @@ export function exercisePanel(l) {
     .map((e, i) => {
       const id = exerciseId(l.id, i),
         isSolved = solved.has(id);
-      return `<details class="exercise" data-exercise="${i}"><summary><span class="exercise-type" data-type="${e.type}">${exerciseTypes[e.type]}</span> Übung ${i + 1}: ${esc(e.title)}<span class="exercise-solved" ${isSolved ? "" : "hidden"}> · ✓ gelöst</span></summary><p id="exTask${i}">${esc(e.task)}</p><div class="exercise-grid"><div><label class="editor-label" for="exCode${i}">${e.kind === "css" ? "CSS" : "HTML"}</label><div class="code-surface"><pre class="line-numbers" id="exLines${i}" aria-hidden="true"></pre><textarea class="code" id="exCode${i}" aria-describedby="exTask${i} exPos${i} editorHelp" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${Math.max(5, e.code.split("\n").length + 1)}">${esc(e.code)}</textarea></div><p class="editor-position" id="exPos${i}"></p><div class="actions"><button type="button" class="button" data-exercise-check="${i}">Übung prüfen</button><button type="button" class="button secondary" data-exercise-reset="${i}">Neu beginnen</button></div></div><div class="exercise-preview"><p class="muted">Vorschau</p><iframe title="Vorschau zu Übung ${i + 1}" sandbox=""></iframe></div></div><div class="exercise-result" id="exResult${i}" role="status" aria-atomic="true"></div></details>`;
+      return `<details class="exercise" data-exercise="${i}"><summary><span class="exercise-type" data-type="${e.type}">${exerciseTypes[e.type]}</span> Übung ${i + 1}: ${esc(e.title)}<span class="exercise-solved" ${isSolved ? "" : "hidden"}> · ✓ gelöst</span></summary><p id="exTask${i}">${esc(e.task)}</p><div class="exercise-grid"><div><label class="editor-label" for="exCode${i}">${e.kind === "css" ? "CSS" : "HTML"}</label><div class="code-surface"><pre class="line-numbers" id="exLines${i}" aria-hidden="true"></pre><textarea class="code" id="exCode${i}" aria-describedby="exTask${i} exPos${i} editorHelp" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="${Math.max(5, e.code.split("\n").length + 1)}">${esc(e.code)}</textarea></div><p class="editor-position" id="exPos${i}"></p><div class="actions"><button type="button" class="button" data-exercise-check="${i}">Übung prüfen</button><button type="button" class="button secondary" data-exercise-reset="${i}">Neu beginnen</button></div></div><div class="exercise-preview"><p class="muted">Vorschau</p><iframe title="Vorschau zu Übung ${i + 1}" sandbox=""></iframe></div></div><div class="exercise-result" id="exResult${i}" role="status" aria-atomic="true"></div><div class="exercise-practice" hidden></div></details>`;
     })
     .join("")}</section>`;
 }
-export function bindExercises(l, onStorageChange = () => {}) {
+export function bindExercises(l, onStorageChange = () => {}, practise) {
   const list = exercises[l.id];
   if (!list || !$("#exercises")) return;
   document.querySelectorAll(".exercise").forEach((box) => {
@@ -78,6 +78,8 @@ export function bindExercises(l, onStorageChange = () => {}) {
       e = list[i],
       code = box.querySelector("textarea"),
       frame = box.querySelector("iframe");
+    const files = () => e.kind === "css" ? { css:code.value } : { html:code.value };
+    const onCheck = practise?.("x" + l.id.slice(1) + "-" + (i + 1), box.querySelector(".exercise-practice"), files(), files());
     let pause;
     const show = () => {
       // CSS exercises are previewed on their fixed sample HTML.
@@ -97,6 +99,7 @@ export function bindExercises(l, onStorageChange = () => {}) {
     box.querySelector("[data-exercise-check]").onclick = () => {
       const results = checkExercise(e, code.value),
         ok = results.every((r) => r.passed);
+      onCheck?.(files(), results);
       box.querySelector(".exercise-result").innerHTML = `<ul class="criteria">${results.map((r) => `<li class="${r.passed ? "pass" : "fail"}"><span aria-hidden="true">${r.passed ? "✓" : "○"}</span> ${esc(r.label)}<span class="sr-only">${r.passed ? ": erfüllt" : ": noch offen"}</span></li>`).join("")}</ul>${ok ? `<p class="exercise-remember"><strong>Merke:</strong> ${esc(e.remember)}</p>` : `<p>Noch nicht ganz. Vergleiche die offenen Punkte mit deinem Code und der Vorschau.</p><button type="button" class="text-link" data-exercise-hint aria-expanded="false" aria-controls="exHint${i}">Tipp anzeigen</button><p class="exercise-hint" id="exHint${i}" hidden><strong>Tipp:</strong> ${esc(exerciseHints[exerciseId(l.id, i)])}</p>`}`;
       const hintButton = box.querySelector("[data-exercise-hint]");
       if (hintButton)

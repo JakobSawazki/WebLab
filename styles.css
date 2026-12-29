@@ -1174,6 +1174,63 @@ main {
 .studio-header h3 {
   margin: 0;
 }
+.code-coach {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .55rem 1rem;
+  padding: .8rem 1.2rem;
+  background: color-mix(in srgb, var(--brand) 6%, var(--panel));
+  border-bottom: 1px solid var(--line);
+  border-inline-start: 4px solid var(--brand);
+}
+.code-coach > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.code-coach strong {
+  display: block;
+  font: 600 .85rem/1.5 var(--mono);
+  color: var(--brand);
+}
+.code-coach p {
+  margin: .15rem 0 0;
+  font-size: .96rem;
+}
+.code-coach[data-ready] { border-inline-start-color: var(--green); }
+.code-coach[data-ready] strong { color: var(--green); }
+.studio:is([data-unit="l1"], [data-unit="l2"], [data-unit="l3"]) :is(.code-surface .line-numbers, .code-surface textarea.code, #previewFrame) {
+  height: 17rem;
+  min-height: 0;
+}
+.studio[data-unit="l1"] :is(.code-surface .line-numbers, .code-surface textarea.code, #previewFrame) {
+  height: 11rem;
+}
+.studio .project-files { margin: 0; box-shadow: none; }
+.studio .project-files > summary { font-size: 1rem; }
+.studio .project-files[open] > summary { margin-bottom: 1rem; }
+.studio[data-simple] :is(.file-bar, .editors > .actions, .editors > p, .editor-position,
+    .link-report, .preview-area > p.muted, [for="previewWidth"], #largePreviewButton span),
+.studio[data-simple]:has(#livePreview:checked) #runButton {
+  display: none;
+}
+.studio[data-simple] .preview-tools { justify-content: space-between; margin-block: -.6rem .1rem; }
+.studio[data-simple] #largePreviewButton { width: 44px; padding: 0; }
+.studio[data-simple] .editor-label { margin-bottom: .35rem; }
+.studio[data-simple] #previewStatus { margin: .25rem 0 0; }
+@media (max-width: 760px) {
+  .studio[data-simple] :is(.studio-header, .code-coach, .editors, .preview-area) { padding: .7rem; }
+  .studio[data-simple] .studio-header { gap: .45rem; }
+  .studio[data-simple] .studio-header .actions { gap: .35rem; }
+  .studio[data-simple] .studio-header .button { font-size: .8rem; padding: .4rem .55rem; }
+  .studio[data-simple] #checkButton .ui-icon { display: none; }
+  .studio[data-simple] .code-surface :is(textarea.code, .line-numbers) { padding: .45rem; }
+  .studio[data-simple] .code-surface .line-numbers { flex-basis: 2rem; }
+  .studio[data-simple][data-unit="l1"] :is(.code-surface .line-numbers, .code-surface textarea.code, #previewFrame) { height: 7.5rem; }
+  .studio[data-simple] .preview-tools { margin-top: 0; }
+}
 .studio-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1783,27 +1840,126 @@ textarea#cssEditor {
     scroll-behavior: auto;
   }
 }
-.beginner-example {
+.compare {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.compare .eyebrow {
+  margin-bottom: .3rem;
+}
+.compare-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block: .8rem 1rem;
+}
+.compare-switch button {
+  min-height: 44px;
+  padding: .45rem .85rem;
+  background: var(--panel);
+  border: 1px solid var(--metal-rim);
+  border-radius: .65rem;
+  font: 600 .9rem/1.35 var(--sans);
+  color: var(--brand);
+}
+.compare-switch button:hover {
+  border-color: var(--brand);
+}
+.compare-switch [aria-pressed="true"] {
+  background: linear-gradient(var(--accent), var(--accent-end));
+  color: var(--accent-text);
+  border-color: transparent;
+  box-shadow: inset 0 1px var(--metal-glint), 0 4px 12px var(--glow);
+}
+.compare-pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 0.9rem;
-  margin-block: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: .85rem;
 }
-.beginner-example h4 {
-  margin: 0 0 0.35rem;
+.compare-pair > div {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
 }
-.beginner-example pre,
-.beginner-browser {
+.compare-pair h4 {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  font-size: .85rem;
+  color: var(--muted);
+  margin: 0 0 .45rem;
+}
+.compare-pair pre,
+.sample-page {
+  display: block;
+  align-content: center;
+  min-height: 5.4rem;
+  min-width: 0;
   margin: 0;
-  padding: 0.7rem 1rem;
-}
-.beginner-browser {
-  color: #171717;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font: 1.5rem/1.35 Georgia, serif;
+  padding: .8rem;
+  border-radius: .6rem;
   overflow-wrap: anywhere;
+}
+.compare-pair pre span,
+.tag-anatomy code {
+  color: var(--brand);
+}
+.sample-page {
+  background: #fff;
+  color: #172131;
+  font: 1rem/1.35 Georgia, serif;
+  color-scheme: light;
+}
+.sample-page .sample-heading {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.sample-page .sample-tab {
+  display: block;
+  width: fit-content;
+  margin-bottom: .6rem;
+  background: #e6edf7;
+  border-radius: .4rem .4rem 0 0;
+  padding: .2rem .65rem;
+  font: .85rem/1.5 var(--sans);
+}
+.sample-page .sample-link { color: #164493; text-decoration: underline; }
+.sample-page .sample-navy { color: navy; }
+.sample-page .sample-darkgreen { color: darkgreen; }
+.sample-page :is(img, video) { display: block; max-width: 100%; height: auto; margin: auto; }
+.sample-page :is(ul, ol) { margin: 0; padding-left: 1.5rem; }
+.sample-page :is(th, td) { padding: .2rem .6rem; color: inherit; background: none; }
+.compare-why {
+  margin: .9rem 0 0;
+  color: var(--muted);
+  font-size: .94rem;
+}
+.tag-anatomy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: 1rem;
+}
+.tag-anatomy > div {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: .25rem;
+  text-align: center;
+}
+.tag-anatomy code {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: .5rem .85rem;
+  border-radius: .5rem;
+}
+.tag-anatomy div:nth-child(2) code { color: var(--text); }
+.tag-anatomy span { color: var(--muted); font-size: .83rem; }
+@media (max-width: 600px) {
+  .tag-anatomy { display: grid; grid-template-columns: auto 1fr auto; gap: .25rem; }
+  .tag-anatomy code { padding: .4rem .2rem; font-size: .8rem; }
+  .tag-anatomy span { font-size: .75rem; }
 }
 .class-review {
   margin-top: 1rem;

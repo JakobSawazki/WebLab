@@ -284,7 +284,7 @@ return {learningPathArtwork,phaseArtwork,lessonArtwork};
 "content.js": function(require) {
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 const { extensions } = require("extensions.js");
-const VERSION = "1.61.0";
+const VERSION = "1.62.0";
 const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -333,7 +333,7 @@ const lessons = [
     0,
     "Deine erste Webseite",
     "Ich kann eine Überschrift und einen Absatz für meine erste Webseite schreiben.",
-    "Der Browser ist das Programm, in dem du Webseiten ansiehst. Er liest deinen HTML-Code und stellt ihn als Webseite dar. HTML beschreibt, welche Aufgabe ein Text hat.\n\nEine Hauptüberschrift steht zwischen <h1> und </h1>. Ein Absatz steht zwischen <p> und </p>. Den Text zwischen den beiden Tags kannst du ändern. Der Schrägstrich / kennzeichnet den schließenden Tag.\n\nMit <strong> und </strong> markierst du ein wichtiges Wort. Setze beide Tags innerhalb des Absatzes um dieses Wort. So entsteht zum Beispiel <p>Wir pflanzen <strong>gemeinsam</strong> Gemüse.</p>.",
+    "Du liest diese Seite in einem Browser. Er übersetzt deinen HTML-Code in die Seite, die du auf dem Bildschirm siehst. Mit HTML gibst du dem Text eine Aufgabe. Ist er zum Beispiel eine Überschrift oder ein Absatz? Die Zeichen in spitzen Klammern heißen Tags.\n\nDas Start-Tag <h1> beginnt die Hauptüberschrift. Das End-Tag </h1> mit dem Schrägstrich beendet sie. Dazwischen steht der Text. Alle drei Teile zusammen heißen HTML-Element.\n\nFür einen Absatz nimmst du <p> und </p>. Ein wichtiges Wort im Absatz umschließt du zusätzlich mit <strong> und </strong>. Schließe zuerst das innere Element und dann den Absatz.",
     "<h1>Unser Schulgarten</h1>\n<p>Wir pflanzen <strong>gemeinsam</strong> Gemüse.</p>",
     "Schreibe „Unser Schulgarten“ als Überschrift. Ergänze „Wir pflanzen gemeinsam Gemüse.“ und hebe „gemeinsam“ hervor.",
     "Der Absatz steht zwischen <p> und </p>. Setze <strong> und </strong> um ein Wort innerhalb des Absatzes.",
@@ -351,17 +351,21 @@ const lessons = [
     [
       {
         selector: "h1",
+        pair: "h1",
         text: 3,
         exclude: "Mein Webprojekt",
+        classText: ["Unser Schulgarten"],
         label: "Geänderte Hauptüberschrift",
       },
       {
         selector: "p",
+        pair: "p",
         text: 25,
         exclude: "Hier entsteht meine Seite.",
+        classText: ["Wir pflanzen gemeinsam Gemüse."],
         label: "Geänderter Absatz mit mindestens 25 Zeichen",
       },
-      { selector: "p strong", text: 2, label: "Wichtiges Wort im Absatz" },
+      { selector: "p strong", pair: "strong", text: 2, classText: ["gemeinsam"], label: "Wichtiges Wort im Absatz" },
     ],
     firstHtml,
   ),
@@ -383,15 +387,18 @@ const lessons = [
     ],
     [
       { doctype: true, label: "HTML-Doctype" },
-      { selector: 'html[lang="de"]', label: "Deutsche Dokumentsprache" },
-      { selector: 'meta[charset="utf-8"]', label: "UTF-8-Zeichensatz" },
+      { selector: 'html[lang="de"]', pair: "html", label: "HTML-Rahmen mit deutscher Dokumentsprache" },
+      { selector: 'head meta[charset="utf-8"]', label: "UTF-8-Zeichensatz" },
       {
         selector: "head title",
+        pair: "title",
+        within: "head",
+        classText: ["Garten-AG unserer Schule"],
         text: 3,
         exclude: "Mein Webprojekt",
         label: "Eigener Titel im head",
       },
-      { selector: "body h1", text: 3, label: "Sichtbare Überschrift" },
+      { selector: "body h1", pair: "h1", within: "body", text: 3, classText: ["Unser Schulgarten"], label: "Sichtbare Überschrift im body" },
     ],
     "<!-- Erstelle hier das vollständige Grundgerüst. -->",
   ),
@@ -403,7 +410,7 @@ const lessons = [
     "Unsere h1 nennt das Thema der ganzen Seite. Eine h2 benennt einen Abschnitt darunter. Für den Schulgarten heißen diese Abschnitte „Unsere Ideen“ und „Mitmachen“. Du ergänzt sie innerhalb des body unter dem ersten Absatz.\n\nNach jeder h2 folgt ein Absatz mit p. So gehören Überschrift und Text erkennbar zusammen. HTML kennt die Ebenen h1 bis h6. Die Zahl beschreibt die Gliederung der Inhalte.\n\nMit <em> und </em> betonst du eine Stelle so, wie du sie beim Vorlesen hervorheben würdest. Der Browser zeigt sie meistens kursiv. In unserem Mitmachtext betonst du „Mittwoch“.\n\nEin neuer Gedanke bekommt einen eigenen Absatz. <br> erzeugt einen Zeilenumbruch innerhalb eines Textes, etwa einer Adresse. Für unsere zwei Abschnitte brauchst du jeweils ein p.",
     "<h2>Unsere Ideen</h2>\n<p>Wir bauen Gemüse und Kräuter an.</p>\n<h2>Mitmachen</h2>\n<p>Jeden <em>Mittwoch</em> treffen wir uns im Garten.</p>",
     "Ergänze die zwei Schulgarten-Abschnitte mit je einer h2 und einem Absatz. Behalte die Hauptüberschrift bei und betone „Mittwoch“ mit em.",
-    "Überlege zuerst zwei Unterthemen. Setze die jeweilige h2 vor den zugehörigen Absatz.",
+    "Setze jeweils eine h2 vor den Absatz zu „Unsere Ideen“ und zu „Mitmachen“.",
     "Wofür wählst du eine h2?",
     [
       "Damit der Text zufällig kleiner wird",
@@ -417,9 +424,9 @@ const lessons = [
     ],
     [
       { selector: "h1", text: 3, label: "Hauptüberschrift" },
-      { selector: "h2", count: 2, text: 3, label: "Zwei Unterüberschriften" },
-      { selector: "p", count: 2, text: 15, label: "Zwei Absätze" },
-      { selector: "p em", text: 2, label: "Sprachliche Betonung" },
+      { selector: "h2", pair: "h2", count: 2, text: 3, classText: ["Unsere Ideen", "Mitmachen"], label: "Zwei Unterüberschriften" },
+      { selector: "h2 + p", count: 2, text: 15, classText: ["Wir bauen Gemüse und Kräuter an.", "Jeden Mittwoch treffen wir uns im Garten."], label: "Unter jeder h2 ein eigener Absatz" },
+      { selector: "h2 + p em", pair: "em", text: 2, classText: ["Mittwoch"], label: "Betonung in einem neuen Absatz" },
     ],
   ),
   lesson(
@@ -441,12 +448,14 @@ const lessons = [
     [
       {
         selector: "ul > li",
+        sameParent: true,
         count: 3,
         text: 2,
         label: "Drei ungeordnete Einträge",
       },
       {
         selector: "ol > li",
+        sameParent: true,
         count: 3,
         text: 2,
         label: "Drei geordnete Schritte",
@@ -461,7 +470,7 @@ const lessons = [
     "Ein Link besteht aus <a>, einem Linktext und </a>. Im Start-Tag legt href das Ziel fest. Solche zusätzlichen Angaben im Start-Tag heißen Attribute. Ein Attribut besteht hier aus Name, Gleichheitszeichen und einem Wert in Anführungszeichen.\n\nhref=\"kontakt.html\" öffnet eine Datei im selben Ordner. Das ist ein relativer Pfad. Du legst die Datei in der Werkstatt mit „+ Unterseite“ an. Eine vollständige Adresse wie https://example.org/ führt zu einer Internetseite.\n\nhref=\"#ideen\" verweist auf die Stelle mit id=\"ideen\" auf derselben Seite. Gib die ID nur einmal an, an der h2 „Unsere Ideen“. Der Link steht vor diesem Ziel.\n\nDie isolierte Laborvorschau dient zum Betrachten. Teste die Links nach dem Export in index.html im Browser. Dort kannst du auch zur Kontaktseite und über ihren Rücklink wieder zurückgehen. Das Attribut download an einem Link bietet eine eigene Datei zum Herunterladen an.",
     "<a href=\"#ideen\">Zu unseren Ideen</a>\n<a href=\"kontakt.html\">Kontakt</a>\n<a href=\"https://example.org/\">Beispielseite im Internet</a>\n\n<h2 id=\"ideen\">Unsere Ideen</h2>\n\n<!-- In kontakt.html innerhalb von body -->\n<h1>Kontakt zur Garten-AG</h1>\n<a href=\"index.html\">Zur Startseite</a>",
     'Erstelle einen relativen Link zu kontakt.html, einen externen HTTPS-Link mit verständlichem Linktext und einen funktionierenden Sprunglink zu einer Überschrift mit id="ideen".',
-    'href="#ideen" verweist auf id="ideen". Die Schreibweise muss genau übereinstimmen. Ein Link erzeugt keine Datei: kontakt.html kannst du über „+ Unterseite“ oder nach dem Export in Notepad++ anlegen.',
+    'href="#ideen" verweist auf id="ideen". Die Schreibweise muss genau übereinstimmen. Ein Link erzeugt keine Datei: kontakt.html kannst du über „+ Unterseite“ oder in Notepad++ anlegen. Lade eine extern erstellte Seite zusammen mit index.html in die Werkstatt.',
     "Welcher Pfad führt in den gleichen Ordner?",
     [
       "C:\\Schule\\kontakt.html",
@@ -481,7 +490,8 @@ const lessons = [
         label: "Absoluter HTTPS-Link",
       },
       { selector: 'a[href="#ideen"]', text: 3, label: "Sprunglink" },
-      { selector: "h2#ideen", text: 3, label: "Passendes Sprungziel" },
+      { selector: "h2#ideen", text: 3, uniqueId: "ideen", label: "Eindeutiges Sprungziel" },
+      { contact: true, label: "Kontaktseite mit Rücklink zur Startseite" },
     ],
   ),
   lesson(
@@ -507,6 +517,7 @@ const lessons = [
     [
       {
         selector: "img[src][alt][width][height]",
+        image: true,
         attribute: "alt",
         min: 8,
         label: "Bild mit Quelle, Beschreibung und Größe",
@@ -572,12 +583,13 @@ const lessons = [
     [
       {
         selector: 'video[controls] source[src]:is([type="video/mp4"], [type="video/webm"])',
+        media: true,
         label: "Bedienbares Video mit WebM- oder MP4-Quelle",
       },
       {
-        selector: "p",
+        selector: "video + p",
         text: 25,
-        label: "Textalternative mit mindestens 25 Zeichen",
+        label: "Textfassung direkt unter dem Video (mindestens 25 Zeichen)",
       },
     ],
   ),
@@ -798,7 +810,7 @@ const lessons = [
     "Du hast die gemeinsame Schulgartenseite Schritt für Schritt aufgebaut. Jetzt entscheidest du selbst über Thema, Zielgruppe und Inhalt. Wähle ein überschaubares Thema wie einen Verein, ein Hobby oder eine erfundene Initiative. Notiere zuerst, für wen deine Seite gedacht ist und was Besucher dort erfahren sollen.\n\nSkizziere eine Startseite und eine Kontaktseite. Entwickle beide im neuen Entwurf dieser Einheit. Die Startseite heißt index.html, die zweite Seite kontakt.html. Beide verwenden dieselbe style.css. Verlinke sie in beide Richtungen.\n\nNutze die gelernten Bausteine passend zu deinem Thema. Der Abschlussauftrag verlangt ein Bild mit Textalternative, eine Liste, eine sinnvolle Tabelle und Quellenangaben. Dokumentiere auch verwendete KI-Hilfen.\n\nArbeite in der Reihenfolge Planen, Inhalt schreiben, Gestalten, Testen und Präsentieren. Öffne die entpackten Dateien im Browser und prüfe auch eine schmale Fensterbreite. Zeige der Lehrkraft, dass du ein HTML-Element und eine CSS-Regel erklären und selbst ändern kannst.",
     "<!-- Plane → Entwickle → Teste → Verbessere → Präsentiere -->",
     "Beginne mit dem Grundgerüst in dieser Werkstatt und gib der Seite dein eigenes Thema. Lege kontakt.html mit „+ Unterseite“ oder nach dem Export in Notepad++ an. Ergänze auf beiden Seiten Navigation und Rücklink. Füge Bild, Liste, sinnvolle Tabelle und Quellenangaben hinzu. Exportiere das Projekt-ZIP mit allen Seiten und style.css. Entpacke es, teste alle Dateien gemeinsam und präsentiere sie auf der geschützten Unterrichtsplattform.",
-    "Die automatische Prüfung kontrolliert nur Bausteine der Startseite. Eigenständigkeit, Qualität, Unterseite, Links und Veröffentlichung werden im Gespräch geprüft.",
+    "Lade beide HTML-Dateien und style.css in die Werkstatt. Teste auch im entpackten Projekt, ob Hin- und Rückweg funktionieren und beide Seiten dieselbe Gestaltung haben.",
     "Wann ist dein Projekt bereit zur Präsentation?",
     [
       "Wenn Inhalt, Gestaltung, Links, Rechte und Tests geprüft sind",
@@ -814,9 +826,11 @@ const lessons = [
     [
       { selector: "header h1", text: 3, label: "Eigener Seitentitel" },
       { selector: 'nav a[href="kontakt.html"]', text: 3, label: "Navigation" },
+      { contact: true, stylesheet: true, label: "Kontaktseite mit Rücklink und gemeinsamer style.css" },
       { selector: "main p", text: 40, label: "Eigene Inhalte" },
       {
-        selector: "img[alt]",
+        selector: "img[src][alt]",
+        image: true,
         attribute: "alt",
         min: 8,
         label: "Bildbeschreibung",
@@ -847,6 +861,9 @@ return {VERSION,groups,labStarter,lessons,byId};
 // Public summaries only. Full development notes stay in documentation.md.
 // Add new releases at the top, with the most recent version first.
 const versionHistory = [
+  ["2026-12-29", [
+    ["1.62.0", "HTML ausprobieren und Fehler selbst finden", "Vergleiche in den Einheiten 01 bis 09 kleine Änderungen am Code mit der Browseransicht. Die Werkstatt zeigt dir in jeder Einheit einen nächsten Schritt. Nach der Prüfung kommst du direkt zur passenden Datei zurück. WebLab erkennt auch fehlende End-Tags, vergessene Bildbeschreibungen und fehlende Rücklinks."],
+  ]],
   ["2026-11-18", [
     ["1.61.0", "Eine kompakte Leiste für deinen Lernweg", "Der schmale Fortschrittsbalken steht ganz oben. Lernpfad und Einheit verwenden dieselbe Schrift und Farbe, getrennt durch einen echten Pfeil. Kleinere Symbole und Kapitelpfeile schaffen Platz; beim Scrollen bleibt alles erreichbar."],
     ["1.60.0", "Einheiten mit einem Klick öffnen", "Freigeschaltete Karten sind auf ihrer gesamten Fläche verlinkt. Ein Pfeil ersetzt den Öffnen-Button; gesperrte Einheiten zeigen ein Schloss mit der benötigten XP-Zahl im Tooltip."],
@@ -1125,7 +1142,7 @@ const guidance = {
     tips: [
       "Setze „Unser Schulgarten“ zwischen <h1> und </h1>.",
       "Setze „Wir pflanzen gemeinsam Gemüse.“ zwischen <p> und </p>.",
-      "strong muss innerhalb des Absatzes stehen: <p>… <strong>Wort</strong> …</p>.",
+      "Setze <strong> vor „gemeinsam“ und </strong> dahinter. Beide Tags gehören in den Absatz.",
     ],
     pitfalls: [
       "End-Tag vergessen: Ohne </p> ist nicht eindeutig, wo der Absatz endet.",
@@ -1141,9 +1158,9 @@ const guidance = {
     ],
     tips: [
       "Die erste Zeile lautet <!doctype html>. Davor steht nichts, auch kein Kommentar.",
-      'Das Start-Tag des Dokuments lautet <html lang="de">.',
+      'Setze <html lang="de"> unter den Doctype. Schreibe </html> ganz ans Ende der Datei.',
       'Ergänze im head <meta charset="utf-8">.',
-      "Schreibe im head den Titel Garten-AG unserer Schule zwischen <title> und </title>.",
+      "Schreibe im head den Titel „Garten-AG unserer Schule“ zwischen <title> und </title>.",
       "Die sichtbare h1 gehört zwischen <body> und </body>.",
     ],
     pitfalls: [
@@ -1161,8 +1178,8 @@ const guidance = {
     tips: [
       "Die Seite braucht eine h1 für das Hauptthema.",
       "Ergänze zwei h2-Überschriften für deine Unterthemen, jede mit mindestens drei Zeichen.",
-      "Schreibe zwei Absätze mit je mindestens 15 Zeichen, jeweils in <p> … </p>.",
-      "Setze <em> … </em> um ein Wort innerhalb eines Absatzes.",
+      "Schreibe direkt unter jede neue h2 einen Absatz mit mindestens 15 Zeichen.",
+      "Betone „Mittwoch“ im neuen Absatz unter „Mitmachen“ mit <em> und </em>.",
     ],
     pitfalls: [
       "Überschrift nach Schriftgröße gewählt: Die Ebene folgt der Gliederung, die Größe regelt später CSS.",
@@ -1196,7 +1213,8 @@ const guidance = {
       'Schreibe <a href="kontakt.html">Kontakt</a> – ohne Laufwerksbuchstaben und ohne Ordner.',
       "Ein externer Link beginnt mit https:// und hat einen Linktext mit mindestens drei Zeichen.",
       'Der Sprunglink lautet <a href="#ideen">…</a> – mit Raute.',
-      'Das Ziel ist eine h2 mit id="ideen" – ohne Raute und mit eigenem Text.',
+      'Setze id="ideen" genau einmal an die h2 „Unsere Ideen“. Die Raute gehört nur in den Link.',
+      'Lege kontakt.html über „+ Unterseite“ an. Verlinke dort index.html mit dem Text „Zur Startseite“.',
     ],
     pitfalls: [
       "Lokale Pfade wie C:\\Users\\… funktionieren nur auf deinem eigenen Rechner.",
@@ -1211,7 +1229,7 @@ const guidance = {
       "Richtig: alt ersetzt die Bildinformation, wenn das Bild nicht gesehen oder geladen wird.",
     ],
     tips: [
-      "Das img braucht src, einen aussagekräftigen alt-Text mit mindestens acht Zeichen sowie width und height.",
+      "Prüfe src, width und height. Ersetze den Platzhalter in alt durch eine Beschreibung der beiden Beete mit mindestens acht Zeichen.",
     ],
     pitfalls: [
       "alt fehlt oder lautet nur „Bild“: Beschreibe die Information, die das Bild vermittelt.",
@@ -1245,7 +1263,7 @@ const guidance = {
     ],
     tips: [
       'Schreibe <video controls> und darin <source src="medien/aussaat.webm" type="video/webm">.',
-      "Schreibe unter das Video die Textfassung mit den drei Schritten Beet vorbereiten, Samen aussäen und Beet gießen.",
+      "Schreibe direkt nach </video> einen Absatz mit mindestens 25 Zeichen. Beschreibe darin die drei Schritte der Aussaat.",
     ],
     pitfalls: [
       "controls vergessen: Ohne Bedienleiste lässt sich das Video nicht starten.",
@@ -1316,8 +1334,8 @@ const guidance = {
     ],
     tips: [
       'Lege einen Bereich wie <section class="karte"> mit mindestens 15 Zeichen Text an.',
-      "Ergänze in .karte { … } einen Innenabstand, zum Beispiel padding: 1.5rem;",
-      "Ergänze in .karte { … } einen Rahmen mit Breite, Stil und Farbe, zum Beispiel border: 1px solid navy;",
+      "Ergänze in .karte { … } den Innenabstand padding: 1rem;",
+      "Ergänze in .karte { … } einen Rahmen mit Breite, Stil und Farbe. Schreibe border: 1px solid darkgreen;",
       "Ergänze in .karte { … } einen Außenabstand, zum Beispiel margin: 1rem auto;",
       "Ergänze in .karte { … } eine Höchstbreite, zum Beispiel max-width: 40rem;",
       "Ergänze in .karte { … } box-sizing: border-box;",
@@ -1388,6 +1406,7 @@ const guidance = {
     tips: [
       "Setze deinen Seitentitel als h1 in den header.",
       'Verlinke in nav die Unterseite: <a href="kontakt.html">…</a>.',
+      'Prüfe in kontakt.html den Rücklink zu index.html und die Verknüpfung mit style.css im head.',
       "Schreibe in main eigene Inhalte, darunter ein Absatz mit mindestens 40 Zeichen.",
       "Ergänze ein Bild mit aussagekräftigem alt-Text (mindestens acht Zeichen).",
       "Ergänze eine ul mit mindestens drei Einträgen.",
@@ -1920,8 +1939,78 @@ function bindProfilePanel({ getState, persistLedger, notify }) {
 return {bindProfilePanel};
 },
 "checks.js": function(require) {
-function checkLesson(lesson, html, css, parse) {
+// The browser silently adds missing tags. For the first exercises we also
+// inspect the explicitly taught pairs, leaving general HTML validation to the browser.
+function sourcePairs(html) {
+  const tokens = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][a-z0-9:-]*)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+  const pairs = new Map(), pending = new Map(), issues = new Map();
+  let raw = "";
+  for (const match of html.matchAll(tokens)) {
+    const [, end, name] = match;
+    if (!name) continue;
+    const tag = name.toLowerCase(), start = match.index, after = start + match[0].length;
+    if (raw) {
+      if (!end || raw !== tag) continue;
+      raw = "";
+    } else if (!end && ["style", "script", "textarea", "title", "template"].includes(tag)) raw = tag;
+    if (!["html", "head", "title", "body", "h1", "h2", "p", "strong", "em"].includes(tag)) continue;
+    const opening = pending.get(tag);
+    if (!end) {
+      if (opening) issues.set(tag, { tip: `Schließe zuerst <${tag}> mit </${tag}>. Achte auf den Schrägstrich.`, at: start });
+      pending.set(tag, { start, after });
+    } else if (!opening) {
+      issues.set(tag, { tip: `Zu </${tag}> fehlt das Start-Tag <${tag}>.`, at: start });
+    } else {
+      pending.delete(tag);
+      if (!pairs.has(tag)) pairs.set(tag, []);
+      pairs.get(tag).push({ ...opening, end: start, last: after });
+    }
+  }
+  for (const [tag, opening] of pending)
+    issues.set(tag, { tip: `Suche das Ende von <${tag}>. Schreibe dort für diese Übung </${tag}> mit Schrägstrich.`, at: opening.start });
+  return { pairs, issues };
+}
+
+function pairProblem(c, { pairs, issues }) {
+  const tag = c.pair, elements = pairs.get(tag);
+  if (issues.has(tag)) return issues.get(tag);
+  // When neither tag exists, keep the concrete task-specific tip.
+  if (!elements?.length) return {};
+  const container = c.within || (["strong", "em"].includes(tag) ? "p" : null);
+  // Pairs are in document order. A single pass also handles large pasted documents.
+  const parents = pairs.get(container) || [];
+  let pos = 0;
+  if (container && !elements.some((el) => {
+    while (pos < parents.length && parents[pos].end < el.last) pos++;
+    return pos < parents.length && parents[pos].after <= el.start;
+  })) {
+    return issues.get(container) || {
+      tip: `Setze <${tag}> und </${tag}> zwischen <${container}> und </${container}>. Schließe zuerst das innere Element.`,
+      at: elements[0].start,
+    };
+  }
+  if (tag === "h1" && pairs.get("p")?.some((p) => p.start > elements[0].start && p.start < elements[0].end))
+    return { tip: "Beende die Überschrift mit </h1>, bevor du den Absatz mit <p> beginnst.", at: elements[0].start };
+  return null;
+}
+
+function contactResult(c, pages, parse) {
+  const page = pages.find((item) => item.name === "kontakt.html");
+  if (!page) return { passed: false, addPage: true, tip: "Lege mit „+ Unterseite“ die Datei kontakt.html an. Hast du sie in Notepad++ erstellt? Lade beide HTML-Dateien gemeinsam." };
+  const doc = parse(page.html), file = page.name;
+  if (![...doc.querySelectorAll("a[href]")].some((link) =>
+    /^(?:\.\/)?index\.html(?:[?#].*)?$/.test(link.getAttribute("href").trim()) && link.textContent.trim()))
+    return { passed: false, file, tip: 'Lege in kontakt.html einen Rücklink an. Setze href="index.html" und gib dem Link einen lesbaren Text.' };
+  if (c.stylesheet && !doc.querySelector('head link[rel~="stylesheet"][href="style.css"]'))
+    return { passed: false, file, tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
+  return { passed: true };
+}
+
+const altPlaceholder = "Beschreibe hier die Bildinformation";
+
+function checkLesson(lesson, html, css, parse, pages = []) {
   const doc = parse(html);
+  const source = lesson.criteria.some((c) => c.pair) && sourcePairs(html);
   // CSSOM liest gültige Deklarationen, statt Text in Kommentaren mitzuzählen.
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(css);
@@ -1931,6 +2020,11 @@ function checkLesson(lesson, html, css, parse) {
   } catch {}
   return lesson.criteria.map((c) => {
     let passed = false;
+    if (c.contact) return { label: c.label, ...contactResult(c, pages, parse) };
+    if (c.pair) {
+      const problem = pairProblem(c, source);
+      if (problem) return { label: c.label, passed, ...problem };
+    }
     if (c.doctype) passed = /^\s*<!doctype\s+html\s*>/i.test(html);
     else if (c.cssSelector)
       passed = rules.some(
@@ -1945,6 +2039,10 @@ function checkLesson(lesson, html, css, parse) {
       const matches = Array.from(doc.querySelectorAll(c.selector)).filter(
         (el) => {
           const text = el.textContent.trim();
+          if ((c.media || c.image) && !el.getAttribute("src")?.trim()) return false;
+          if (c.image && (el.getAttribute("alt").trim() === altPlaceholder ||
+            (lesson.id === "l6" && !["width", "height"].every((key) => /^[0-9]+$/.test(el.getAttribute(key)) && Number(el.getAttribute(key)) > 0))))
+            return false;
           return (
             (!c.text || text.length >= c.text) &&
             (!c.exclude || text !== c.exclude) &&
@@ -1954,6 +2052,18 @@ function checkLesson(lesson, html, css, parse) {
         },
       );
       passed = matches.length >= (c.count || 1);
+      // Content reminders support the class discussion. They never block XP.
+      if (passed && c.classText) {
+        const texts = matches.map((el) => el.textContent.trim().replace(/\s+/g, " "));
+        const difference = c.classText.find((text, i) => texts[i] !== text);
+        if (difference) return { passed, label: c.label, compare: `Vergleiche mit der Klassenvorgabe „${difference}“.` };
+      }
+      if (c.uniqueId) passed &&= doc.querySelectorAll("#" + c.uniqueId).length === 1;
+      if (c.sameParent) {
+        const counts = new Map();
+        for (const el of matches) counts.set(el.parentElement, (counts.get(el.parentElement) || 0) + 1);
+        passed = [...counts.values()].some((n) => n >= c.count);
+      }
     }
     return { label: c.label, passed };
   });
@@ -1961,7 +2071,211 @@ function checkLesson(lesson, html, css, parse) {
 const preview = (html, css) =>
   `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src 'none'; form-action 'none'; base-uri 'none';"><style>${css.replace(/<\/style/gi, "< /style")}</style></head><body>${html}</body></html>`;
 
-return {checkLesson,preview};
+return {altPlaceholder,checkLesson,preview};
+},
+"compare.js": function(require) {
+const { esc } = require("html.js");
+const { icon } = require("icons.js");
+// Only fixed, local teaching examples. Never insert an editor value here.
+const heading = '<span class="sample-heading">Unser Schulgarten</span>';
+const list = (tag) => `<${tag}>\n  <li>Erde</li>\n  <li>Samen</li>\n</${tag}>`;
+const tab = (title) => `<span class="sample-tab">${title}</span>${heading}`;
+const caption = "Zwei Beete: Radieschen links, Bohnen rechts.";
+const imageCode = `<img src="bilder/beetplan.png"\n     alt="${caption}">`;
+const clip = (controls) => `<video${controls} width="240">\n  <source src="medien/aussaat.webm" type="video/webm">\n</video>`;
+const examples = {
+  l1: {
+    question: "Was passiert mit dem Text, wenn du die Tags wechselst?",
+    choices: [
+      ["Überschrift", "<h1>Unser Schulgarten</h1>", heading,
+        "h1 nennt das Thema der Seite. Die Tags liest der Browser. Auf der Seite siehst du nur den Text dazwischen."],
+      ["Absatz", "<p>Unser Schulgarten</p>", "Unser Schulgarten",
+        "Der Text ist gleich geblieben. Die beiden p-Tags machen daraus einen normalen Absatz."],
+      ["Wichtiges Wort", "<p>Unser <strong>Schulgarten</strong></p>", "Unser <strong>Schulgarten</strong>",
+        "Nur „Schulgarten“ steht zwischen den strong-Tags. Das Wort ist wichtig und erscheint meistens fett."],
+    ],
+  },
+  l2: {
+    question: "Wie änderst du nur den Text im Browser-Tab?",
+    choices: ["Garten-AG", "Projekttag"].map((title) => [
+      title, `<head>\n  <title>${title}</title>\n</head>\n<body>\n  <h1>Unser Schulgarten</h1>\n</body>`,
+      tab(title), "title im head benennt den Tab. Die sichtbare Überschrift im body bleibt gleich.",
+    ]),
+  },
+  l3: {
+    question: "Wie wird aus einer Textzeile ein Abschnitt?",
+    choices: [
+      ["Absatz", "<p>Mitmachen</p>\n<p>Wir säen im April.</p>", "Mitmachen<br><br>Wir säen im April.",
+        "Hier liest der Browser zwei gleich wichtige Absätze."],
+      ["Unterüberschrift", "<h2>Mitmachen</h2>\n<p>Wir säen im April.</p>", '<span class="sample-heading">Mitmachen</span>Wir säen im April.',
+        "h2 gibt dem Abschnitt einen Namen. Wer die Seite überfliegt, findet „Mitmachen“ leichter."],
+    ],
+  },
+  l4: {
+    question: "Welche Tags ändern die Zeichen vor den Einträgen?",
+    choices: [
+      ["Punkte", list("ul"), list("ul"), "ul passt zum Material. Ob du zuerst Erde oder Samen holst, ist egal."],
+      ["Zahlen", list("ol"), list("ol"), "ol gibt eine Reihenfolge vor. Die Zahlen ergänzt der Browser. Die li-Tags bleiben gleich."],
+    ],
+  },
+  l5: {
+    question: "Welche Stelle bestimmt das Ziel des Links?",
+    choices: [
+      ["Im Dokument", '<a href="#ideen">Ideen</a>', '<span class="sample-link">Ideen</span> → Abschnitt mit der ID „ideen“',
+        "Die Raute vor ideen führt zur passenden Stelle auf derselben Seite."],
+      ["Andere Datei", '<a href="ideen.html">Ideen</a>', '<span class="sample-link">Ideen</span> → Datei ideen.html',
+        "Der Linktext bleibt gleich. Jetzt muss eine Datei namens ideen.html im selben Ordner liegen."],
+    ],
+  },
+  l6: {
+    question: "Was bleibt, wenn das Bild fehlt?",
+    choices: [
+      ["Mit Bild", imageCode, `<img src="assets/beetplan.png" alt="${caption}" width="240" height="135">`,
+        "src nennt den Pfad zur Bilddatei. Im Beispiel liegt sie im Ordner bilder."],
+      ["Ohne Bild", imageCode, esc(caption),
+        "Der Code bleibt gleich. Kann der Browser das Bild nicht laden, hilft der alt-Text dabei, die Beete zuzuordnen."],
+    ],
+  },
+  l7: {
+    question: "Was unterscheidet den Spaltenkopf von einer Datenzelle?",
+    choices: ["td", "th"].map((tag) => {
+      const cell = tag === "td" ? "td" : 'th scope="col"';
+      const code = `<table>\n  <tr><${cell}>Monat</${tag}></tr>\n  <tr><td>April</td></tr>\n</table>`;
+      return [tag === "td" ? "Datenzelle" : "Spaltenkopf", code, code, tag === "td"
+        ? "Beide Zellen sind gewöhnliche Datenzellen. Woher weiß jemand beim Vorlesen, wofür April steht?"
+        : "th mit scope=\"col\" kennzeichnet „Monat“ als Überschrift für die ganze Spalte."];
+    }),
+  },
+  l8: {
+    question: "Wie lässt sich der Film direkt auf der Seite starten?",
+    choices: ["", " controls"].map((controls) => [
+      controls ? "Mit Bedienleiste" : "Ohne Bedienleiste", clip(controls),
+      clip(controls).replace("medien/", "assets/").replace("<video", '<video aria-label="Aussaat im Schulgarten" preload="metadata"'),
+      controls ? "Jetzt kannst du den Film starten und anhalten. Im eigenen Projekt brauchst du zusätzlich den richtigen Dateipfad."
+        : "Ohne controls fehlen die Knöpfe zum Abspielen. Der Film zeigt, wie du das Beet vorbereitest, Samen aussäst und gießt.",
+    ]),
+  },
+  l9: {
+    question: "Welcher Teil der CSS-Regel ändert die Farbe?",
+    choices: ["navy", "darkgreen"].map((color) => [
+      color, `h1 { color: ${color}; }`, `<span class="sample-${color}">${heading}</span>Wir pflanzen Gemüse.`,
+      `Die Überschrift ist jetzt ${color === "navy" ? "dunkelblau" : "dunkelgrün"}. Die Regel gilt nur für h1. Der Absatz behält seine Farbe.`,
+    ]),
+  },
+};
+
+function anatomy(index) {
+  const tag = ["h1", "p", "strong"][index];
+  return `<div class="tag-anatomy" role="group" aria-label="Die drei Teile des ${tag}-Elements">
+    <div><code>&lt;${tag}&gt;</code><span>Start-Tag</span></div>
+    <div><code>${index === 2 ? "Schulgarten" : "Unser Schulgarten"}</code><span>Inhalt</span></div>
+    <div><code>&lt;/${tag}&gt;</code><span>End-Tag</span></div>
+  </div>`;
+}
+
+function comparison(id, index) {
+  const [, code, result, why] = examples[id].choices[index];
+  const colored = code.split(/(<[^>]+>)/).map((part, i) =>
+    i % 2 ? `<span>${esc(part)}</span>` : esc(part)).join("");
+  return `<div class="compare-pair">
+    <div><h4>${icon("code")}${id === "l9" ? "CSS" : "HTML"}</h4><pre><code>${colored}</code></pre></div>
+    <div><h4>${icon("browser")}${id === "l5" ? "Link und Ziel" : "Im Browser"}</h4><div class="sample-page">${result}</div></div>
+    </div>${id === "l1" ? anatomy(index) : ""}<p class="compare-why">${esc(why)}</p>`;
+}
+
+function compareView(id) {
+  const example = examples[id];
+  if (!example) return "";
+  return `<div class="compare" id="compare">
+    <p class="eyebrow">Ausprobieren</p><h3 id="compareQuestion">${esc(example.question)}</h3>
+    <div class="compare-switch" role="group" aria-labelledby="compareQuestion">${example.choices.map(([name], i) =>
+      `<button type="button" aria-pressed="${i === 0}" data-compare="${i}">${esc(name)}</button>`).join("")}</div>
+    <div id="compareResult" aria-live="polite" aria-atomic="true">${comparison(id, 0)}</div></div>`;
+}
+
+function bindCompare(id) {
+  const root = document.getElementById("compare");
+  if (!root) return;
+  const buttons = root.querySelectorAll("[data-compare]");
+  for (const button of buttons) button.onclick = () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+    root.querySelector("#compareResult").innerHTML = comparison(id, Number(button.dataset.compare));
+  };
+}
+
+return {compareView,bindCompare};
+},
+"coach.js": function(require) {
+const { altPlaceholder } = require("checks.js");
+const { guidance } = require("guidance.js");
+const { esc } = require("html.js");
+const { icon } = require("icons.js");
+// Prefer the order of the class assignment over the order of the report.
+const order = { l5: [3, 2, 0, 4, 1], l9: [2, 1, 0], l15: [1, 0] };
+
+function nextStep(lesson, results, draft) {
+  const count = results.filter((r) => r.passed).length;
+  const index = (order[lesson.id] || results.map((_, i) => i)).find((i) => !results[i].passed);
+  const total = results.length;
+  if (index === undefined) {
+    const difference = results.find((r) => r.compare);
+    return { count, total, ready: true, reminder: difference && `${difference.label} · ${difference.compare}` };
+  }
+  const criterion = lesson.criteria[index], result = results[index];
+  const file = result.file || (criterion.cssSelector ? "style.css" : "index.html");
+  const source = file === "index.html" ? draft.html : "";
+  let tip = result.tip || guidance[lesson.id].tips[index], start = result.at, length = 0;
+  // Offer a selection, never an automatic edit. Missing end tags point to their opening.
+  const text = criterion.image ? altPlaceholder : lesson.id === "l1"
+    ? ["Mein Webprojekt", "Hier entsteht meine Seite.", "gemeinsam"][index] : null;
+  if (start === undefined && text && source.includes(text)) {
+    start = source.indexOf(text);
+    // Put the caret before the word to wrap, so typing <strong> preserves it.
+    length = criterion.pair === "strong" ? 0 : text.length;
+    if (criterion.image) tip = "Ersetze den Platzhalter in alt durch eine Beschreibung der wichtigsten Bildinformation.";
+  }
+  if (lesson.id === "l2" && index === 0) start = 0;
+  const line = start === undefined ? null : source.slice(0, start).split("\n").length;
+  return { count, total, file, tip, start, length, line, addPage: result.addPage };
+}
+
+function coachView() {
+  return `<div class="code-coach" id="codeCoach">
+    <div role="status" aria-atomic="true"><strong id="coachHeading"></strong><p id="coachTip"></p></div>
+    <button class="button secondary" type="button" id="coachJump">${icon("code")}<span></span></button>
+  </div>`;
+}
+
+function showStep(step) {
+  const node = document.getElementById("codeCoach");
+  const title = step.ready ? "Alle Code-Kriterien erfüllt" : step.addPage ? "Kontaktseite anlegen"
+    : step.file + (step.line ? ` · Zeile ${step.line}` : "");
+  const heading = node.querySelector("#coachHeading"), tip = node.querySelector("#coachTip");
+  const label = `${step.count} / ${step.total} · ${title}`;
+  const message = step.ready ? step.reminder || "Vergleiche deine Vorschau mit dem Auftrag. Klicke dann auf „Auftrag prüfen“." : step.tip;
+  if (heading.textContent !== label) heading.textContent = label;
+  if (tip.textContent !== message) tip.textContent = message;
+  node.toggleAttribute("data-ready", Boolean(step.ready));
+  const jump = node.querySelector("#coachJump");
+  jump.hidden = !!step.ready;
+  jump.querySelector("span").textContent = step.addPage ? "Zu „+ Unterseite“" : step.line ? "Stelle zeigen" : "Zum Code";
+}
+
+function feedbackView(lesson, results, step) {
+  const items = results.map((r, i) => {
+    const tip = r.tip || guidance[lesson.id].tips[i];
+    return `<li class="${r.passed ? "pass" : "fail"}"><span aria-hidden="true">${r.passed ? "✓" : "○"}</span>
+      ${esc(r.label)}<span class="sr-only">${r.passed ? " erfüllt" : " noch offen"}</span>
+      ${r.passed && !r.compare ? "" : `<small class="criteria-tip">${esc(r.compare || tip)}</small>`}</li>`;
+  }).join("");
+  return `<p class="criteria-summary"><strong>${step.count} von ${step.total} Kriterien erfüllt.</strong></p>
+    <ul class="criteria">${items}</ul>${step.ready
+      ? '<p>Vergleiche das Ergebnis mit dem Arbeitsauftrag. Erkläre eine Änderung an deinem Code und beantworte den Verständnischeck.</p>'
+      : `<button type="button" class="button secondary" data-revise>${icon("edit")}Weiter im Code</button>`}`;
+}
+
+return {nextStep,coachView,showStep,feedbackView};
 },
 "glossary.js": function(require) {
 const glossary = [
@@ -5193,6 +5507,7 @@ const { versionHistory } = require("version-history.js");
 const { bindDisplayOptions } = require("display.js");
 const { bindSidebarDivider } = require("sidebar.js");
 const { glossary } = require("glossary.js");
+const { compareView, bindCompare } = require("compare.js");
 const { guidance } = require("guidance.js");
 const {
   STORAGE_KEY,
@@ -5207,7 +5522,8 @@ const {
   complete,
   lessonAccess,
 } = require("state.js");
-const { checkLesson, preview } = require("checks.js");
+const { coachView, nextStep, showStep, feedbackView } = require("coach.js");
+const { altPlaceholder, checkLesson, preview } = require("checks.js");
 const { zipFiles } = require("export.js");
 const { bindCodeEditor, readCodeFiles } = require("editor.js");
 const { copyDraft, linkReport, MAX_PAGES, HTML_MAX, CSS_MAX, pageStarter, suggestPageName } = require("pages.js");
@@ -5592,18 +5908,21 @@ function path() {
 }
 function studio(id, free = false) {
   const d = draftFor(free ? "lab" : id);
-  return `<section class="studio" aria-labelledby="studioTitle">
-    <div class="studio-header"><h3 id="studioTitle">${free ? "Freies HTML- & CSS-Labor" : "Deine Werkstatt"}</h3><div class="actions"><button class="button secondary" id="runButton">Vorschau aktualisieren</button>${free ? "" : '<button class="button" id="checkButton">Auftrag prüfen</button>'}</div></div>
+  const beginner = !free && ["l1", "l2", "l3", "l4"].includes(id);
+  const simple = beginner && !d.css && !d.pages?.length;
+  return `<section class="studio" ${simple ? "data-simple" : ""} data-unit="${free ? "lab" : id}" aria-labelledby="studioTitle">
+    <div class="studio-header"><h3 id="studioTitle">${free ? "Freies HTML- & CSS-Labor" : "Deine Werkstatt"}</h3><div class="actions">${beginner ? `<button class="button secondary" type="button" id="moreTools" aria-expanded="${!simple}">${simple ? "Mehr Werkzeuge" : "Weniger Werkzeuge"}</button>` : ""}<button class="button secondary" id="runButton">Vorschau aktualisieren</button>${free ? "" : '<button class="button" id="checkButton">Auftrag prüfen</button>'}</div></div>
+    ${free ? "" : coachView()}
     <div class="studio-grid"><div class="editors">
       <div class="file-bar"><div class="file-tabs" role="tablist" aria-label="Projektdatei auswählen" id="fileTabs">${fileTabs(d)}</div><div class="page-actions"><button type="button" class="button secondary" id="addPage">+ Unterseite</button><button type="button" class="button secondary" id="removePage" hidden>Seite entfernen</button></div></div>
       ${["html", "css"].map((kind) => `<div id="${kind}Pane" role="tabpanel" aria-labelledby="${kind}Tab" ${kind === "css" ? "hidden" : ""}><label class="editor-label" for="${kind}Editor">${kind === "html" ? 'HTML · Inhalt und Struktur von <span id="htmlFileName">index.html</span>' : "CSS · Gestaltung für alle Seiten"}</label><div class="code-surface"><pre class="line-numbers" id="${kind}Lines" aria-hidden="true"></pre><textarea class="code" id="${kind}Editor" aria-describedby="editorHelp ${kind}Position" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="${kind === "html" ? HTML_MAX : CSS_MAX}">${esc(d[kind])}</textarea></div><p class="editor-position" id="${kind}Position"></p></div>`).join("")}
       <p class="muted" id="editorHelp">Tab: zwei Leerzeichen einrücken · Umschalt+Tab: ausrücken · Escape, dann Tab: Editor verlassen. Schreibe den Code selbst – wie später in Notepad++.</p>
       <div class="actions"><button id="imageButton" class="button secondary">Bild einfügen</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="resetButton" class="button secondary">Startcode laden</button></div>
       <p class="muted">Entwürfe werden auf diesem Gerät gespeichert. Sichere deinen Lernstand regelmäßig im Profil. HTML und CSS bleiben beim Reiterwechsel erhalten.</p>
-    </div><div class="preview-area"><div class="preview-tools"><label class="check-row"><input id="livePreview" type="checkbox" checked> Live-Vorschau</label><button class="button secondary" id="largePreviewButton">Webseite groß ansehen</button><label for="previewWidth">Ansicht <select id="previewWidth"><option value="full">Verfügbare Breite</option><option value="360">Handy · 360 px</option></select></label></div><div class="preview-viewport"><iframe id="previewFrame" title="Isolierte Vorschau deiner Webseite" sandbox=""></iframe></div><p id="previewStatus" role="status"></p><details class="link-report" open><summary>Verweise zwischen deinen Seiten</summary><div id="linkReport" role="status"></div></details><p class="muted">HTML beschreibt Inhalte, CSS gestaltet sie. Externe Medien und Skripte sind hier blockiert. Die Vorschau zeigt die gewählte Seite; Klicks auf Links öffnen hier keine andere Seite. Ob Links, Bilder und Medien im Projektordner wirklich funktionieren, prüfst du nach dem Export im Browser.</p></div></div>
-    <dialog id="largePreviewDialog" class="large-preview" aria-labelledby="largePreviewTitle"><div class="studio-header"><h3 id="largePreviewTitle">Deine Webseite im Browser</h3><button class="button secondary" id="closeLargePreview">Zurück zum Code</button></div><iframe id="largePreviewFrame" title="Große Browseransicht deiner Webseite" sandbox=""></iframe><p>Das ist dein aktueller HTML- und CSS-Code als Webseite. Relative Dateien und Links testest du nach dem Export im Projektordner.</p></dialog><div class="panel"><h3>Mit Notepad++ weiterarbeiten</h3><p>Öffne deine HTML- und CSS-Dateien in <strong>Notepad++</strong> und prüfe das Ergebnis im Browser.</p><p><strong>In der Schule:</strong> Verwende das bereits vorhandene Notepad++. <strong>Zu Hause:</strong> Die aktuelle Version für Windows kannst du kostenlos installieren: <a href="https://notepad-plus-plus.org/downloads/" target="_blank" rel="noopener noreferrer">Offizielle Notepad++-Downloads</a>.</p><details><summary>Option: Notepad++ ohne Installation starten</summary><p>Wähle auf der Downloadseite die aktuelle portable ZIP-Ausgabe, entpacke sie vollständig in einen Ordner und öffne darin <code>notepad++.exe</code>. Wenn Notepad++ bereits vorhanden ist, brauchst du keinen zusätzlichen Download.</p></details><div class="actions"><button class="button secondary" id="htmlExport">index.html speichern</button><button class="button secondary" id="cssExport">style.css</button><button class="button" id="zipExport">Projekt-ZIP herunterladen</button><button class="button secondary" id="codeImportButton">HTML / CSS laden</button><input id="codeImportFile" type="file" accept=".html,.htm,.css" multiple hidden></div><p class="muted">Geladene Dateien ersetzen nach Bestätigung nur die ausgewählten Dateien im aktuellen Entwurf. Sie werden lokal verarbeitet. Wählst du mehrere HTML-Dateien, muss eine index.html heißen; die anderen werden Unterseiten. Das Projekt-ZIP enthält index.html, style.css und alle Unterseiten.</p>
+    </div><div class="preview-area"><div class="preview-tools"><label class="check-row"><input id="livePreview" type="checkbox" checked> Live-Vorschau</label><button class="button secondary" id="largePreviewButton" title="Webseite groß ansehen" aria-label="Webseite groß ansehen"><span>Webseite groß ansehen</span></button><label for="previewWidth">Ansicht <select id="previewWidth"><option value="full">Verfügbare Breite</option><option value="360">Handy · 360 px</option></select></label></div><div class="preview-viewport"><iframe id="previewFrame" title="Isolierte Vorschau deiner Webseite" sandbox=""></iframe></div><p id="previewStatus" role="status"></p><details class="link-report" ${beginner ? "" : "open"}><summary>Verweise zwischen deinen Seiten</summary><div id="linkReport" role="status"></div></details><p class="muted">HTML beschreibt Inhalte, CSS gestaltet sie. Externe Medien und Skripte sind hier blockiert. Die Vorschau zeigt die gewählte Seite; Klicks auf Links öffnen hier keine andere Seite. Ob Links, Bilder und Medien im Projektordner wirklich funktionieren, prüfst du nach dem Export im Browser.</p></div></div>
+    <dialog id="largePreviewDialog" class="large-preview" aria-labelledby="largePreviewTitle"><div class="studio-header"><h3 id="largePreviewTitle">Deine Webseite im Browser</h3><button class="button secondary" id="closeLargePreview">Zurück zum Code</button></div><iframe id="largePreviewFrame" title="Große Browseransicht deiner Webseite" sandbox=""></iframe><p>Das ist dein aktueller HTML- und CSS-Code als Webseite. Relative Dateien und Links testest du nach dem Export im Projektordner.</p></dialog><details class="panel project-files" ${beginner && id !== "l2" ? "" : "open"}><summary>Dateien speichern, laden und mit Notepad++ weiterarbeiten</summary><p>Öffne deine HTML- und CSS-Dateien in <strong>Notepad++</strong> und prüfe das Ergebnis im Browser.</p><p><strong>In der Schule:</strong> Verwende das bereits vorhandene Notepad++. <strong>Zu Hause:</strong> Die aktuelle Version für Windows kannst du kostenlos installieren: <a href="https://notepad-plus-plus.org/downloads/" target="_blank" rel="noopener noreferrer">Offizielle Notepad++-Downloads</a>.</p><details><summary>Option: Notepad++ ohne Installation starten</summary><p>Wähle auf der Downloadseite die aktuelle portable ZIP-Ausgabe, entpacke sie vollständig in einen Ordner und öffne darin <code>notepad++.exe</code>. Wenn Notepad++ bereits vorhanden ist, brauchst du keinen zusätzlichen Download.</p></details><div class="actions"><button class="button secondary" id="htmlExport">index.html speichern</button><button class="button secondary" id="cssExport">style.css</button><button class="button" id="zipExport">Projekt-ZIP herunterladen</button><button class="button secondary" id="codeImportButton">HTML / CSS laden</button><input id="codeImportFile" type="file" accept=".html,.htm,.css" multiple hidden></div><p class="muted">Geladene Dateien ersetzen nach Bestätigung nur die ausgewählten Dateien im aktuellen Entwurf. Sie werden lokal verarbeitet. Wählst du mehrere HTML-Dateien, muss eine index.html heißen; die anderen werden Unterseiten. Das Projekt-ZIP enthält index.html, style.css und alle Unterseiten.</p>
     <details><summary>Notepad++ üben: speichern → Browser → prüfen</summary><ol><li>Lade das Projekt-ZIP herunter und entpacke es in einen eigenen Projektordner. index.html, style.css und deine Unterseiten liegen im selben Ordner.</li><li>Öffne index.html, style.css und deine Unterseiten in Notepad++. Öffne index.html zusätzlich im Browser.</li><li>Ändere deinen Code in Notepad++. Speichere die bearbeitete Datei mit <kbd>Strg</kbd> + <kbd>S</kbd>. Wechsle zum Browser und aktualisiere mit <kbd>F5</kbd>.</li><li>Prüfe Dateinamen und Endungen: index.html, nicht index.html.txt. Verwende UTF-8. Der HTML-Kopf verknüpft die Gestaltung mit <code>&lt;link rel="stylesheet" href="style.css"&gt;</code>.</li><li>Teste auch Links und Bilder im Projektordner. Über „HTML / CSS laden“ kannst du deinen Code später wieder in dieser Einheit weiterbearbeiten.</li></ol><p><strong>Transfer-Auftrag:</strong> Ändere eine Überschrift und eine CSS-Farbe ausschließlich in Notepad++. Speichere beide Dateien, aktualisiere den Browser und erkläre, welche Datei welche Änderung bewirkt hat.</p></details>
-    </div></section>`;
+    </details></section>`;
 }
 function lessonJourney(l) {
   const step = journey[l.id],
@@ -5634,23 +5953,20 @@ function firstLessonIntro(l) {
   return `<section class="panel" id="understand" aria-labelledby="first-html-title">
     <h3 id="first-html-title">Deine erste Zeile HTML</h3>
     <p>${esc(journey[l.id].recall)}</p>
-    ${l.explanation.split("\n\n").map(part => `<p>${esc(part)}</p>`).join("")}
-    <div class="beginner-example">
-      <div><h4>Das steht im Code</h4><pre><code>&lt;h1&gt;Unser Schulgarten&lt;/h1&gt;</code></pre></div>
-      <div><h4>Das siehst du im Browser</h4><div class="beginner-browser"><strong>Unser Schulgarten</strong></div></div>
-    </div>
-    <p>Start-Tag, Inhalt und End-Tag bilden zusammen ein HTML-Element. Im Editor beginnst du mit den zwei vorhandenen Zeilen.</p>
+    <p>${esc(l.explanation.split("\n\n")[0])}</p>
+    ${compareView(l.id)}
+    ${l.explanation.split("\n\n").slice(1).map(part => `<p>${esc(part)}</p>`).join("")}
   </section>`;
 }
 function lessonUnderstanding(l) {
   if (l.id === "l1") return firstLessonIntro(l);
-  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel"><p class="eyebrow">Dein Praxisauftrag</p><h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
+  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
 }
 function lessonView(l) {
   const done = state.completed.includes(l.id),
     first = l.id === "l1",
     extras = `${exercisePanel(l)}${lessonExtension(l)}${caseStudyPanel(l.id)}`;
-  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review"><h3>Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback" role="status"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
+  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
 }
 // Reiter für index.html, alle Unterseiten und style.css.
 function fileTabs(d) {
@@ -5711,22 +6027,30 @@ function run({ persist = true } = {}) {
     : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
   if (activeId !== "lab") updateCompletionStatus(byId(activeId));
 }
+function evaluateDraft(l, d) {
+  return checkLesson(l, d.html, d.css, (s) =>
+    new DOMParser().parseFromString(s, "text/html"), d.pages);
+}
+function showReview() {
+  const panel = $("#review");
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
 function check(l) {
   capture();
-  const d = draft(),
-    results = checkLesson(l, d.html, d.css, (s) =>
-      new DOMParser().parseFromString(s, "text/html"),
-    );
-  const passed = results.filter((r) => r.passed).length,
-    tips = guidance[l.id].tips;
-  // Open criteria explain what is missing instead of repeating the label.
-  $("#taskFeedback").innerHTML =
-    `<p class="criteria-summary"><strong>${passed} von ${results.length} Kriterien erfüllt.</strong></p><ul class="criteria">${results.map((r, i) => `<li class="${r.passed ? "pass" : "fail"}"><span aria-hidden="true">${r.passed ? "✓" : "○"}</span> ${esc(r.label)}<span class="sr-only">${r.passed ? ": erfüllt" : ": noch offen"}</span>${r.passed ? "" : `<small class="criteria-tip">${esc(tips[i])}</small>`}</li>`).join("")}</ul><p>${passed === results.length ? "Alle technischen Kriterien erfüllt. Prüfe zusätzlich Inhalt, Darstellung und Selbstkontrolle." : "Überarbeite die offenen Punkte. Die „Typischen Stolpersteine“ am Praxisauftrag helfen bei der Fehlersuche."}</p>`;
+  const results = evaluateDraft(l, draft());
+  $("#taskFeedback").dataset.checked = "true";
   updateCompletionStatus(l, results);
   return results.every((r) => r.passed);
 }
-// Shows before the click what the completion still needs; mirrors complete().
+// Refresh guidance even when a student revisits a completed unit to practise.
 function updateCompletionStatus(l, results) {
+  const d = draft();
+  results ??= evaluateDraft(l, d);
+  const step = nextStep(l, results, d);
+  showStep(step);
+  const feedback = $("#taskFeedback");
+  if (feedback.dataset.checked) feedback.innerHTML = feedbackView(l, results, step);
   const list = $("#completionStatus");
   const panel = $("#lessonProgressPanel"), bar = $("#lessonProgressBar"),
     percent = $("#lessonProgressPercent"), detail = $("#lessonProgressDetail"),
@@ -5738,13 +6062,7 @@ function updateCompletionStatus(l, results) {
     detail.textContent = "Einheit abgeschlossen";
     return;
   }
-  if (!results) {
-    const d = draft();
-    results = checkLesson(l, d.html, d.css, (s) =>
-      new DOMParser().parseFromString(s, "text/html"),
-    );
-  }
-  const passed = results.filter((r) => r.passed).length,
+  const passed = step.count,
     checks = l.checks.filter((_, i) => state.checks[l.id]?.[i]).length,
     quizPassed = Number(Boolean(state.quiz[l.id])),
     done = passed + quizPassed + checks,
@@ -5793,16 +6111,6 @@ function bindStudio(l) {
     $("#largePreviewDialog").showModal();
   };
   $("#closeLargePreview").onclick = () => $("#largePreviewDialog").close();
-  // In-page links must not change the hash: the hash is the app route.
-  document.querySelectorAll("[data-editor-jump]").forEach((link) => (link.onclick = (e) => {
-    e.preventDefault();
-    $("#studioTitle").scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-    $("#htmlEditor").focus({ preventScroll: true });
-  }));
   $("#takePrevious")?.addEventListener("click", () => {
     const previous = journey[l.id].previous;
     if (
@@ -5850,6 +6158,32 @@ function bindStudio(l) {
         ? $("#cssTab")
         : tabs().find((tab) => tab.dataset.file === htmlFile) || $("#htmlTab"),
     );
+  // Jump only on request, never move the caret while a pupil is typing.
+  function focusStep(mark) {
+    const d = draft(), step = nextStep(l, evaluateDraft(l, d), d);
+    const file = step.file || "index.html";
+    const tab = tabs().find((node) => node.dataset.file === file);
+    if (tab && tab.getAttribute("aria-selected") !== "true") selectTab(tab);
+    const target = mark && step.addPage ? $("#addPage") :
+      file === "style.css" ? $("#cssEditor") : $("#htmlEditor");
+    target.focus({ preventScroll: true });
+    if (mark && step.start !== undefined && target === $("#htmlEditor")) {
+      target.setSelectionRange(step.start, step.start + step.length);
+      const lineHeight = parseFloat(getComputedStyle(target).lineHeight);
+      target.scrollTop = Math.max(0, (step.line - 3) * lineHeight);
+      updates.html();
+    }
+    const anchor = mark && matchMedia("(max-width: 760px)").matches ? $("#codeCoach") : $("#studioTitle");
+    anchor.scrollIntoView({ block: "start" });
+  }
+  document.querySelectorAll("[data-editor-jump]").forEach((link) => (link.onclick = (e) => {
+    e.preventDefault();
+    focusStep(false);
+  }));
+  $("#coachJump")?.addEventListener("click", () => focusStep(true));
+  $("#taskFeedback")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-revise]")) focusStep(true);
+  });
   const bindTabs = () => {
     for (const tab of tabs()) {
       tab.onclick = () => selectTab(tab);
@@ -5868,7 +6202,17 @@ function bindStudio(l) {
       };
     }
   };
+  function setSimple(simple) {
+    const button = $("#moreTools");
+    if (!button) return;
+    if (simple && $("#htmlTab").getAttribute("aria-selected") !== "true") selectTab($("#htmlTab"));
+    button.closest(".studio").toggleAttribute("data-simple", simple);
+    button.setAttribute("aria-expanded", String(!simple));
+    button.textContent = simple ? "Mehr Werkzeuge" : "Weniger Werkzeuge";
+  }
+  $("#moreTools")?.addEventListener("click", (e) => setSimple(e.currentTarget.getAttribute("aria-expanded") === "true"));
   const refreshTabs = (file = htmlFile) => {
+    setSimple(false);
     $("#fileTabs").innerHTML = fileTabs(draft());
     bindTabs();
     htmlFile = "index.html";
@@ -6011,7 +6355,10 @@ function bindStudio(l) {
       toast(error.message);
     }
   };
-  $("#checkButton")?.addEventListener("click", () => check(l));
+  $("#checkButton")?.addEventListener("click", () => {
+    check(l);
+    showReview();
+  });
   $("#resetButton").onclick = () => {
     if (
       !confirm(
@@ -6043,7 +6390,7 @@ function bindStudio(l) {
     reader.onload = () => {
       // A file read can finish after navigation or a file-tab change.
       if ($("#htmlEditor") !== targetEditor || htmlFile !== targetFile) return;
-      const addition = `\n<img src="${reader.result}" alt="Beschreibe hier die Bildinformation" width="640" height="360">\n`;
+      const addition = `\n<img alt="${altPlaceholder}" width="640" height="360"\n     src="${reader.result}">\n`;
       const html = $("#htmlEditor").value;
       if (html.length + addition.length > HTML_MAX) {
         toast("Der Entwurf ist zu groß. Verwende ein kleineres Bild.");
@@ -6289,6 +6636,7 @@ function render() {
   });
   if ($("#htmlEditor")) bindStudio(l || byId("l1"));
   if (l) {
+    bindCompare(l.id);
     bindBoxModel();
     bindSelectorHelper();
     bindExercises(l, updateStorageStatus);
@@ -6305,10 +6653,15 @@ function render() {
       (link) =>
         (link.onclick = (e) => {
           e.preventDefault();
+          if (link.dataset.lessonAnchor === "review") {
+            check(l);
+            showReview();
+            return;
+          }
           const target = document.getElementById(link.dataset.lessonAnchor);
           target.tabIndex = -1;
           target.focus({ preventScroll: true });
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.scrollIntoView({ block: "start" });
         }),
     );
     document.querySelectorAll("[data-debug-answer]").forEach((button) => {
@@ -6367,6 +6720,7 @@ function render() {
       if (!check(l)) {
         $("#completionResult").textContent =
           "Erfülle zuerst die technischen Kriterien des Praxisauftrags.";
+        showReview();
         return;
       }
       if (complete(state, l.id)) {
@@ -6391,6 +6745,7 @@ function render() {
         }
         $("#completionResult").tabIndex = -1;
         $("#completionResult").focus({ preventScroll: true });
+        $("#completionResult").scrollIntoView({ block: "center" });
       } else
         $("#completionResult").textContent =
           "Beantworte den Verständnischeck und bestätige die Selbstkontrolle.";

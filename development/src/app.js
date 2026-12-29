@@ -14,6 +14,7 @@ import { versionHistory } from "./version-history.js";
 import { bindDisplayOptions } from "./display.js";
 import { bindSidebarDivider } from "./sidebar.js";
 import { glossary } from "./glossary.js";
+import { compareView, bindCompare } from "./compare.js";
 import { guidance } from "./guidance.js";
 import {
   STORAGE_KEY,
@@ -28,7 +29,8 @@ import {
   complete,
   lessonAccess,
 } from "./state.js";
-import { checkLesson, preview } from "./checks.js";
+import { coachView, nextStep, showStep, feedbackView } from "./coach.js";
+import { altPlaceholder, checkLesson, preview } from "./checks.js";
 import { zipFiles } from "./export.js";
 import { bindCodeEditor, readCodeFiles } from "./editor.js";
 import { copyDraft, linkReport, MAX_PAGES, HTML_MAX, CSS_MAX, pageStarter, suggestPageName } from "./pages.js";
@@ -413,18 +415,21 @@ function path() {
 }
 function studio(id, free = false) {
   const d = draftFor(free ? "lab" : id);
-  return `<section class="studio" aria-labelledby="studioTitle">
-    <div class="studio-header"><h3 id="studioTitle">${free ? "Freies HTML- & CSS-Labor" : "Deine Werkstatt"}</h3><div class="actions"><button class="button secondary" id="runButton">Vorschau aktualisieren</button>${free ? "" : '<button class="button" id="checkButton">Auftrag prüfen</button>'}</div></div>
+  const beginner = !free && ["l1", "l2", "l3", "l4"].includes(id);
+  const simple = beginner && !d.css && !d.pages?.length;
+  return `<section class="studio" ${simple ? "data-simple" : ""} data-unit="${free ? "lab" : id}" aria-labelledby="studioTitle">
+    <div class="studio-header"><h3 id="studioTitle">${free ? "Freies HTML- & CSS-Labor" : "Deine Werkstatt"}</h3><div class="actions">${beginner ? `<button class="button secondary" type="button" id="moreTools" aria-expanded="${!simple}">${simple ? "Mehr Werkzeuge" : "Weniger Werkzeuge"}</button>` : ""}<button class="button secondary" id="runButton">Vorschau aktualisieren</button>${free ? "" : '<button class="button" id="checkButton">Auftrag prüfen</button>'}</div></div>
+    ${free ? "" : coachView()}
     <div class="studio-grid"><div class="editors">
       <div class="file-bar"><div class="file-tabs" role="tablist" aria-label="Projektdatei auswählen" id="fileTabs">${fileTabs(d)}</div><div class="page-actions"><button type="button" class="button secondary" id="addPage">+ Unterseite</button><button type="button" class="button secondary" id="removePage" hidden>Seite entfernen</button></div></div>
       ${["html", "css"].map((kind) => `<div id="${kind}Pane" role="tabpanel" aria-labelledby="${kind}Tab" ${kind === "css" ? "hidden" : ""}><label class="editor-label" for="${kind}Editor">${kind === "html" ? 'HTML · Inhalt und Struktur von <span id="htmlFileName">index.html</span>' : "CSS · Gestaltung für alle Seiten"}</label><div class="code-surface"><pre class="line-numbers" id="${kind}Lines" aria-hidden="true"></pre><textarea class="code" id="${kind}Editor" aria-describedby="editorHelp ${kind}Position" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="${kind === "html" ? HTML_MAX : CSS_MAX}">${esc(d[kind])}</textarea></div><p class="editor-position" id="${kind}Position"></p></div>`).join("")}
       <p class="muted" id="editorHelp">Tab: zwei Leerzeichen einrücken · Umschalt+Tab: ausrücken · Escape, dann Tab: Editor verlassen. Schreibe den Code selbst – wie später in Notepad++.</p>
       <div class="actions"><button id="imageButton" class="button secondary">Bild einfügen</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="resetButton" class="button secondary">Startcode laden</button></div>
       <p class="muted">Entwürfe werden auf diesem Gerät gespeichert. Sichere deinen Lernstand regelmäßig im Profil. HTML und CSS bleiben beim Reiterwechsel erhalten.</p>
-    </div><div class="preview-area"><div class="preview-tools"><label class="check-row"><input id="livePreview" type="checkbox" checked> Live-Vorschau</label><button class="button secondary" id="largePreviewButton">Webseite groß ansehen</button><label for="previewWidth">Ansicht <select id="previewWidth"><option value="full">Verfügbare Breite</option><option value="360">Handy · 360 px</option></select></label></div><div class="preview-viewport"><iframe id="previewFrame" title="Isolierte Vorschau deiner Webseite" sandbox=""></iframe></div><p id="previewStatus" role="status"></p><details class="link-report" open><summary>Verweise zwischen deinen Seiten</summary><div id="linkReport" role="status"></div></details><p class="muted">HTML beschreibt Inhalte, CSS gestaltet sie. Externe Medien und Skripte sind hier blockiert. Die Vorschau zeigt die gewählte Seite; Klicks auf Links öffnen hier keine andere Seite. Ob Links, Bilder und Medien im Projektordner wirklich funktionieren, prüfst du nach dem Export im Browser.</p></div></div>
-    <dialog id="largePreviewDialog" class="large-preview" aria-labelledby="largePreviewTitle"><div class="studio-header"><h3 id="largePreviewTitle">Deine Webseite im Browser</h3><button class="button secondary" id="closeLargePreview">Zurück zum Code</button></div><iframe id="largePreviewFrame" title="Große Browseransicht deiner Webseite" sandbox=""></iframe><p>Das ist dein aktueller HTML- und CSS-Code als Webseite. Relative Dateien und Links testest du nach dem Export im Projektordner.</p></dialog><div class="panel"><h3>Mit Notepad++ weiterarbeiten</h3><p>Öffne deine HTML- und CSS-Dateien in <strong>Notepad++</strong> und prüfe das Ergebnis im Browser.</p><p><strong>In der Schule:</strong> Verwende das bereits vorhandene Notepad++. <strong>Zu Hause:</strong> Die aktuelle Version für Windows kannst du kostenlos installieren: <a href="https://notepad-plus-plus.org/downloads/" target="_blank" rel="noopener noreferrer">Offizielle Notepad++-Downloads</a>.</p><details><summary>Option: Notepad++ ohne Installation starten</summary><p>Wähle auf der Downloadseite die aktuelle portable ZIP-Ausgabe, entpacke sie vollständig in einen Ordner und öffne darin <code>notepad++.exe</code>. Wenn Notepad++ bereits vorhanden ist, brauchst du keinen zusätzlichen Download.</p></details><div class="actions"><button class="button secondary" id="htmlExport">index.html speichern</button><button class="button secondary" id="cssExport">style.css</button><button class="button" id="zipExport">Projekt-ZIP herunterladen</button><button class="button secondary" id="codeImportButton">HTML / CSS laden</button><input id="codeImportFile" type="file" accept=".html,.htm,.css" multiple hidden></div><p class="muted">Geladene Dateien ersetzen nach Bestätigung nur die ausgewählten Dateien im aktuellen Entwurf. Sie werden lokal verarbeitet. Wählst du mehrere HTML-Dateien, muss eine index.html heißen; die anderen werden Unterseiten. Das Projekt-ZIP enthält index.html, style.css und alle Unterseiten.</p>
+    </div><div class="preview-area"><div class="preview-tools"><label class="check-row"><input id="livePreview" type="checkbox" checked> Live-Vorschau</label><button class="button secondary" id="largePreviewButton" title="Webseite groß ansehen" aria-label="Webseite groß ansehen"><span>Webseite groß ansehen</span></button><label for="previewWidth">Ansicht <select id="previewWidth"><option value="full">Verfügbare Breite</option><option value="360">Handy · 360 px</option></select></label></div><div class="preview-viewport"><iframe id="previewFrame" title="Isolierte Vorschau deiner Webseite" sandbox=""></iframe></div><p id="previewStatus" role="status"></p><details class="link-report" ${beginner ? "" : "open"}><summary>Verweise zwischen deinen Seiten</summary><div id="linkReport" role="status"></div></details><p class="muted">HTML beschreibt Inhalte, CSS gestaltet sie. Externe Medien und Skripte sind hier blockiert. Die Vorschau zeigt die gewählte Seite; Klicks auf Links öffnen hier keine andere Seite. Ob Links, Bilder und Medien im Projektordner wirklich funktionieren, prüfst du nach dem Export im Browser.</p></div></div>
+    <dialog id="largePreviewDialog" class="large-preview" aria-labelledby="largePreviewTitle"><div class="studio-header"><h3 id="largePreviewTitle">Deine Webseite im Browser</h3><button class="button secondary" id="closeLargePreview">Zurück zum Code</button></div><iframe id="largePreviewFrame" title="Große Browseransicht deiner Webseite" sandbox=""></iframe><p>Das ist dein aktueller HTML- und CSS-Code als Webseite. Relative Dateien und Links testest du nach dem Export im Projektordner.</p></dialog><details class="panel project-files" ${beginner && id !== "l2" ? "" : "open"}><summary>Dateien speichern, laden und mit Notepad++ weiterarbeiten</summary><p>Öffne deine HTML- und CSS-Dateien in <strong>Notepad++</strong> und prüfe das Ergebnis im Browser.</p><p><strong>In der Schule:</strong> Verwende das bereits vorhandene Notepad++. <strong>Zu Hause:</strong> Die aktuelle Version für Windows kannst du kostenlos installieren: <a href="https://notepad-plus-plus.org/downloads/" target="_blank" rel="noopener noreferrer">Offizielle Notepad++-Downloads</a>.</p><details><summary>Option: Notepad++ ohne Installation starten</summary><p>Wähle auf der Downloadseite die aktuelle portable ZIP-Ausgabe, entpacke sie vollständig in einen Ordner und öffne darin <code>notepad++.exe</code>. Wenn Notepad++ bereits vorhanden ist, brauchst du keinen zusätzlichen Download.</p></details><div class="actions"><button class="button secondary" id="htmlExport">index.html speichern</button><button class="button secondary" id="cssExport">style.css</button><button class="button" id="zipExport">Projekt-ZIP herunterladen</button><button class="button secondary" id="codeImportButton">HTML / CSS laden</button><input id="codeImportFile" type="file" accept=".html,.htm,.css" multiple hidden></div><p class="muted">Geladene Dateien ersetzen nach Bestätigung nur die ausgewählten Dateien im aktuellen Entwurf. Sie werden lokal verarbeitet. Wählst du mehrere HTML-Dateien, muss eine index.html heißen; die anderen werden Unterseiten. Das Projekt-ZIP enthält index.html, style.css und alle Unterseiten.</p>
     <details><summary>Notepad++ üben: speichern → Browser → prüfen</summary><ol><li>Lade das Projekt-ZIP herunter und entpacke es in einen eigenen Projektordner. index.html, style.css und deine Unterseiten liegen im selben Ordner.</li><li>Öffne index.html, style.css und deine Unterseiten in Notepad++. Öffne index.html zusätzlich im Browser.</li><li>Ändere deinen Code in Notepad++. Speichere die bearbeitete Datei mit <kbd>Strg</kbd> + <kbd>S</kbd>. Wechsle zum Browser und aktualisiere mit <kbd>F5</kbd>.</li><li>Prüfe Dateinamen und Endungen: index.html, nicht index.html.txt. Verwende UTF-8. Der HTML-Kopf verknüpft die Gestaltung mit <code>&lt;link rel="stylesheet" href="style.css"&gt;</code>.</li><li>Teste auch Links und Bilder im Projektordner. Über „HTML / CSS laden“ kannst du deinen Code später wieder in dieser Einheit weiterbearbeiten.</li></ol><p><strong>Transfer-Auftrag:</strong> Ändere eine Überschrift und eine CSS-Farbe ausschließlich in Notepad++. Speichere beide Dateien, aktualisiere den Browser und erkläre, welche Datei welche Änderung bewirkt hat.</p></details>
-    </div></section>`;
+    </details></section>`;
 }
 function lessonJourney(l) {
   const step = journey[l.id],
@@ -455,23 +460,20 @@ function firstLessonIntro(l) {
   return `<section class="panel" id="understand" aria-labelledby="first-html-title">
     <h3 id="first-html-title">Deine erste Zeile HTML</h3>
     <p>${esc(journey[l.id].recall)}</p>
-    ${l.explanation.split("\n\n").map(part => `<p>${esc(part)}</p>`).join("")}
-    <div class="beginner-example">
-      <div><h4>Das steht im Code</h4><pre><code>&lt;h1&gt;Unser Schulgarten&lt;/h1&gt;</code></pre></div>
-      <div><h4>Das siehst du im Browser</h4><div class="beginner-browser"><strong>Unser Schulgarten</strong></div></div>
-    </div>
-    <p>Start-Tag, Inhalt und End-Tag bilden zusammen ein HTML-Element. Im Editor beginnst du mit den zwei vorhandenen Zeilen.</p>
+    <p>${esc(l.explanation.split("\n\n")[0])}</p>
+    ${compareView(l.id)}
+    ${l.explanation.split("\n\n").slice(1).map(part => `<p>${esc(part)}</p>`).join("")}
   </section>`;
 }
 function lessonUnderstanding(l) {
   if (l.id === "l1") return firstLessonIntro(l);
-  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel"><p class="eyebrow">Dein Praxisauftrag</p><h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
+  return `<div class="lesson-layout" id="understand"><section class="panel"><h3>1. Verstehen</h3>${l.explanation.split("\n\n").map((part) => `<p>${esc(part)}</p>`).join("")}<h3>Ein Beispiel</h3><pre><code>${esc(l.example)}</code></pre>${l.id === "l12" ? boxModelView() : ""}${l.id === "l10" ? selectorView() : ""}</section><aside class="panel">${compareView(l.id)}<h3>Jetzt bist du dran</h3><p>${esc(journey[l.id].shared ? journey[l.id].addition : l.task)}</p>${journey[l.id].shared ? '<p><a href="#practice" data-lesson-anchor="practice">Zum gemeinsamen Arbeitsauftrag</a></p>' : ""}<details><summary>Ein Hinweis hilft mir weiter</summary><p>${esc(l.hint)}</p></details>${lessonPitfalls(l)}${l.id === "l14" ? '<p><a href="https://creativecommons.org/cc-licenses/" target="_blank" rel="noopener">Creative-Commons-Lizenzen</a><br><a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener">§ 5 DDG: Anbieterinformationen</a></p>' : ""}<p class="teacher-note">Die automatische Prüfung kontrolliert Bausteine. Besprich dein Ergebnis und die Selbstkontrolle mit der Lehrkraft.</p></aside></div>`;
 }
 function lessonView(l) {
   const done = state.completed.includes(l.id),
     first = l.id === "l1",
     extras = `${exercisePanel(l)}${lessonExtension(l)}${caseStudyPanel(l.id)}`;
-  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review"><h3>Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback" role="status"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
+  return `<section class="panel chapter-plate lesson-cover" aria-labelledby="lessonTitle"><div class="chapter-copy"><p class="eyebrow">Etappe ${l.group + 1} / ${groups.length} · Einheit ${l.id.slice(1).padStart(2, "0")}</p><h2 id="lessonTitle">${esc(l.title)}</h2><p class="lead">${esc(l.goal)}</p><small>${l.minutes} Minuten · 100 XP · 5 EP</small></div>${artworkImage(lessonArtwork[l.id], true)}</section>${lessonWorkflow()}${first ? "" : lessonJourney(l)}${lessonUnderstanding(l)}${lessonPractice(l)}${studio(l.id)}<section class="panel" id="review" tabindex="-1" aria-labelledby="feedbackTitle"><h3 id="feedbackTitle">Rückmeldung zum Praxisauftrag</h3><div id="taskFeedback"><p>Bearbeite den Auftrag und klicke auf „Auftrag prüfen“.</p></div>${journey[l.id].shared ? `<details class="class-review"><summary>Ergebnissicherung in der Klasse</summary><p>${esc(journey[l.id].observe)}</p><p>Notiere unten bei „Meine Notizen“ euer Ergebnis und eine Frage, die noch offen ist.</p></details>` : ""}</section><div class="lesson-layout"><section class="panel" id="quiz"><h3>Verständnischeck</h3><p id="quizQuestion">${esc(l.question)}</p><div class="quiz-options" role="group" aria-labelledby="quizQuestion">${l.options.map((o, i) => `<button type="button" class="button secondary quiz-option" data-answer="${i}" aria-pressed="${state.quiz[l.id] && i === l.answer}">${esc(o)}</button>`).join("")}</div><p id="quizResult" role="status">${state.quiz[l.id] ? "✓ Bereits richtig beantwortet." : ""}</p></section><section class="panel"><h3>Meine Selbstkontrolle</h3>${l.checks.map((c, i) => `<label class="check-row"><input type="checkbox" data-check="${i}" ${state.checks[l.id]?.[i] ? "checked" : ""}><span>${esc(c)}</span></label>`).join("")}<p class="muted">Mit dem Abschluss dokumentierst du deinen eigenen Lernstand. Das ist keine authentifizierte Bestätigung der Lehrkraft.</p>${done ? "" : '<ul class="completion-status" id="completionStatus" aria-label="Voraussetzungen für den Abschluss"></ul>'}<button class="button" id="completeButton" ${done || developerMode ? "disabled" : ""}>${done ? "✓ Abgeschlossen" : developerMode ? "Abschluss im Entwicklermodus pausiert" : "Einheit abschließen"}</button><p id="completionResult" role="status"></p></section></div><section class="panel" id="secure"><h3>Deinen Lernweg sichern</h3><p>Halte fest, was du verstanden hast. Lade deinen gesamten Lernstand als JSON-Datei herunter, damit du ihn auch an einem anderen Gerät wieder laden kannst. Das Projekt-ZIP in der Werkstatt enthält deine Webseite.</p><button class="button secondary" id="lessonBackup">Lernstand sichern</button><h3>Meine Notizen zu dieser Einheit</h3><label for="lessonNotes">Was habe ich verstanden, was möchte ich noch fragen?</label><textarea class="notes" id="lessonNotes" maxlength="12000">${esc(state.notes[l.id] || "")}</textarea></section>${first ? lessonJourney(l) : ""}<section class="panel optional-practice"><h3>Freiwillig weiterüben</h3><p>Wenn du den gemeinsamen Auftrag verstanden und besprochen hast, kannst du hier weiterüben.</p>${debugChallenge(l)}${first ? lessonPitfalls(l) : ""}</section>${extras}<div class="actions">${lessons.indexOf(l) > 0 ? `<a class="button secondary" href="#lesson/l${lessons.indexOf(l)}">Vorherige Einheit</a>` : ""}${lessons.indexOf(l) < 15 ? `${lessonLink(lessons[lessons.indexOf(l) + 1], "Nächste Einheit", "button")}` : '<a class="button" href="#achievements">Meine Erfolge ansehen</a>'}</div>`;
 }
 // Reiter für index.html, alle Unterseiten und style.css.
 function fileTabs(d) {
@@ -532,22 +534,30 @@ function run({ persist = true } = {}) {
     : "Vorschau manuell aktualisiert · Live-Vorschau ist aus.";
   if (activeId !== "lab") updateCompletionStatus(byId(activeId));
 }
+function evaluateDraft(l, d) {
+  return checkLesson(l, d.html, d.css, (s) =>
+    new DOMParser().parseFromString(s, "text/html"), d.pages);
+}
+function showReview() {
+  const panel = $("#review");
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
 function check(l) {
   capture();
-  const d = draft(),
-    results = checkLesson(l, d.html, d.css, (s) =>
-      new DOMParser().parseFromString(s, "text/html"),
-    );
-  const passed = results.filter((r) => r.passed).length,
-    tips = guidance[l.id].tips;
-  // Open criteria explain what is missing instead of repeating the label.
-  $("#taskFeedback").innerHTML =
-    `<p class="criteria-summary"><strong>${passed} von ${results.length} Kriterien erfüllt.</strong></p><ul class="criteria">${results.map((r, i) => `<li class="${r.passed ? "pass" : "fail"}"><span aria-hidden="true">${r.passed ? "✓" : "○"}</span> ${esc(r.label)}<span class="sr-only">${r.passed ? ": erfüllt" : ": noch offen"}</span>${r.passed ? "" : `<small class="criteria-tip">${esc(tips[i])}</small>`}</li>`).join("")}</ul><p>${passed === results.length ? "Alle technischen Kriterien erfüllt. Prüfe zusätzlich Inhalt, Darstellung und Selbstkontrolle." : "Überarbeite die offenen Punkte. Die „Typischen Stolpersteine“ am Praxisauftrag helfen bei der Fehlersuche."}</p>`;
+  const results = evaluateDraft(l, draft());
+  $("#taskFeedback").dataset.checked = "true";
   updateCompletionStatus(l, results);
   return results.every((r) => r.passed);
 }
-// Shows before the click what the completion still needs; mirrors complete().
+// Refresh guidance even when a student revisits a completed unit to practise.
 function updateCompletionStatus(l, results) {
+  const d = draft();
+  results ??= evaluateDraft(l, d);
+  const step = nextStep(l, results, d);
+  showStep(step);
+  const feedback = $("#taskFeedback");
+  if (feedback.dataset.checked) feedback.innerHTML = feedbackView(l, results, step);
   const list = $("#completionStatus");
   const panel = $("#lessonProgressPanel"), bar = $("#lessonProgressBar"),
     percent = $("#lessonProgressPercent"), detail = $("#lessonProgressDetail"),
@@ -559,13 +569,7 @@ function updateCompletionStatus(l, results) {
     detail.textContent = "Einheit abgeschlossen";
     return;
   }
-  if (!results) {
-    const d = draft();
-    results = checkLesson(l, d.html, d.css, (s) =>
-      new DOMParser().parseFromString(s, "text/html"),
-    );
-  }
-  const passed = results.filter((r) => r.passed).length,
+  const passed = step.count,
     checks = l.checks.filter((_, i) => state.checks[l.id]?.[i]).length,
     quizPassed = Number(Boolean(state.quiz[l.id])),
     done = passed + quizPassed + checks,
@@ -614,16 +618,6 @@ function bindStudio(l) {
     $("#largePreviewDialog").showModal();
   };
   $("#closeLargePreview").onclick = () => $("#largePreviewDialog").close();
-  // In-page links must not change the hash: the hash is the app route.
-  document.querySelectorAll("[data-editor-jump]").forEach((link) => (link.onclick = (e) => {
-    e.preventDefault();
-    $("#studioTitle").scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-    $("#htmlEditor").focus({ preventScroll: true });
-  }));
   $("#takePrevious")?.addEventListener("click", () => {
     const previous = journey[l.id].previous;
     if (
@@ -671,6 +665,32 @@ function bindStudio(l) {
         ? $("#cssTab")
         : tabs().find((tab) => tab.dataset.file === htmlFile) || $("#htmlTab"),
     );
+  // Jump only on request, never move the caret while a pupil is typing.
+  function focusStep(mark) {
+    const d = draft(), step = nextStep(l, evaluateDraft(l, d), d);
+    const file = step.file || "index.html";
+    const tab = tabs().find((node) => node.dataset.file === file);
+    if (tab && tab.getAttribute("aria-selected") !== "true") selectTab(tab);
+    const target = mark && step.addPage ? $("#addPage") :
+      file === "style.css" ? $("#cssEditor") : $("#htmlEditor");
+    target.focus({ preventScroll: true });
+    if (mark && step.start !== undefined && target === $("#htmlEditor")) {
+      target.setSelectionRange(step.start, step.start + step.length);
+      const lineHeight = parseFloat(getComputedStyle(target).lineHeight);
+      target.scrollTop = Math.max(0, (step.line - 3) * lineHeight);
+      updates.html();
+    }
+    const anchor = mark && matchMedia("(max-width: 760px)").matches ? $("#codeCoach") : $("#studioTitle");
+    anchor.scrollIntoView({ block: "start" });
+  }
+  document.querySelectorAll("[data-editor-jump]").forEach((link) => (link.onclick = (e) => {
+    e.preventDefault();
+    focusStep(false);
+  }));
+  $("#coachJump")?.addEventListener("click", () => focusStep(true));
+  $("#taskFeedback")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-revise]")) focusStep(true);
+  });
   const bindTabs = () => {
     for (const tab of tabs()) {
       tab.onclick = () => selectTab(tab);
@@ -689,7 +709,17 @@ function bindStudio(l) {
       };
     }
   };
+  function setSimple(simple) {
+    const button = $("#moreTools");
+    if (!button) return;
+    if (simple && $("#htmlTab").getAttribute("aria-selected") !== "true") selectTab($("#htmlTab"));
+    button.closest(".studio").toggleAttribute("data-simple", simple);
+    button.setAttribute("aria-expanded", String(!simple));
+    button.textContent = simple ? "Mehr Werkzeuge" : "Weniger Werkzeuge";
+  }
+  $("#moreTools")?.addEventListener("click", (e) => setSimple(e.currentTarget.getAttribute("aria-expanded") === "true"));
   const refreshTabs = (file = htmlFile) => {
+    setSimple(false);
     $("#fileTabs").innerHTML = fileTabs(draft());
     bindTabs();
     htmlFile = "index.html";
@@ -832,7 +862,10 @@ function bindStudio(l) {
       toast(error.message);
     }
   };
-  $("#checkButton")?.addEventListener("click", () => check(l));
+  $("#checkButton")?.addEventListener("click", () => {
+    check(l);
+    showReview();
+  });
   $("#resetButton").onclick = () => {
     if (
       !confirm(
@@ -864,7 +897,7 @@ function bindStudio(l) {
     reader.onload = () => {
       // A file read can finish after navigation or a file-tab change.
       if ($("#htmlEditor") !== targetEditor || htmlFile !== targetFile) return;
-      const addition = `\n<img src="${reader.result}" alt="Beschreibe hier die Bildinformation" width="640" height="360">\n`;
+      const addition = `\n<img alt="${altPlaceholder}" width="640" height="360"\n     src="${reader.result}">\n`;
       const html = $("#htmlEditor").value;
       if (html.length + addition.length > HTML_MAX) {
         toast("Der Entwurf ist zu groß. Verwende ein kleineres Bild.");
@@ -1110,6 +1143,7 @@ function render() {
   });
   if ($("#htmlEditor")) bindStudio(l || byId("l1"));
   if (l) {
+    bindCompare(l.id);
     bindBoxModel();
     bindSelectorHelper();
     bindExercises(l, updateStorageStatus);
@@ -1126,10 +1160,15 @@ function render() {
       (link) =>
         (link.onclick = (e) => {
           e.preventDefault();
+          if (link.dataset.lessonAnchor === "review") {
+            check(l);
+            showReview();
+            return;
+          }
           const target = document.getElementById(link.dataset.lessonAnchor);
           target.tabIndex = -1;
           target.focus({ preventScroll: true });
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.scrollIntoView({ block: "start" });
         }),
     );
     document.querySelectorAll("[data-debug-answer]").forEach((button) => {
@@ -1188,6 +1227,7 @@ function render() {
       if (!check(l)) {
         $("#completionResult").textContent =
           "Erfülle zuerst die technischen Kriterien des Praxisauftrags.";
+        showReview();
         return;
       }
       if (complete(state, l.id)) {
@@ -1212,6 +1252,7 @@ function render() {
         }
         $("#completionResult").tabIndex = -1;
         $("#completionResult").focus({ preventScroll: true });
+        $("#completionResult").scrollIntoView({ block: "center" });
       } else
         $("#completionResult").textContent =
           "Beantworte den Verständnischeck und bestätige die Selbstkontrolle.";

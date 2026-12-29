@@ -19,6 +19,8 @@ const modules = [
   "pages.js",
   "profile.js",
   "checks.js",
+  "compare.js",
+  "coach.js",
   "glossary.js",
   "export.js",
   "editor.js",

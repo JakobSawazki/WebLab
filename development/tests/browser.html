@@ -59,12 +59,13 @@
       if (!ok) failed++;
       out.push(`${ok ? "PASS" : "FAIL"} ${label}`);
     }
+    const contactPages = [{ name: "kontakt.html", html: '<head><link rel="stylesheet" href="style.css"></head><body><a href="index.html">Zur Startseite</a></body>' }];
     lessons.forEach((l, i) => {
       assert(
         !checkLesson(l, l.starter, "", parse).every((c) => c.passed),
         l.id + " Startcode ist keine fertige Lösung",
       );
-      const positive = checkLesson(l, samples[i], css[l.id] || "", parse);
+      const positive = checkLesson(l, samples[i], css[l.id] || "", parse, contactPages);
       assert(
         positive.every((c) => c.passed),
         l.id +
@@ -98,7 +99,7 @@
         lessons[4],
         samples[4].replace('id="ideen"', 'id="anders"'),
         "",
-        parse,
+        parse, contactPages,
       ).every((c) => c.passed),
       "Falsches Sprungziel wird erkannt",
     );
@@ -111,6 +112,33 @@
       ).every((c) => c.passed),
       "Leere Bildbeschreibung reicht nicht",
     );
+    const passes = (n, html, pages = contactPages) =>
+      checkLesson(lessons[n - 1], html, css["l" + n] || "", parse, pages).every((item) => item.passed);
+    assert(!passes(1, samples[0].replace("</h1>", "<!-- </h1> -->")) &&
+      !passes(1, samples[0].replace("</strong>", "") + "</strong>") &&
+      !passes(1, samples[0].replace("</p>", "")),
+      "01: Vom Browser ergänzte, auskommentierte und falsch verschachtelte End-Tags ersetzen keine eigenen Tag-Paare");
+    assert(passes(1, samples[0].replace("<p>", '<P title=">">').replace("</p>", "</P>")),
+      "01: Attribute und Großbuchstaben in Tags bleiben möglich");
+    const gardenCheck = (source) => checkLesson(lessons[0], source, "", parse);
+    const differentWord = gardenCheck("<h1>Unser Schulgarten</h1><p>Wir pflanzen gemeinsam <strong>Gemüse</strong>.</p>");
+    assert(differentWord.every((result) => result.passed) && differentWord[2].compare.includes("gemeinsam") &&
+      !gardenCheck(lessons[0].example).some((result) => result.compare),
+      "01: Abweichendes Wort im strong-Element löst einen Vergleichshinweis aus, keine Punktesperre");
+    assert(!passes(2, samples[1].replace(/<\/?head>/g, "")) &&
+      !passes(2, samples[1].replace(/<\/?body>/g, "")) && passes(2, lessons[1].example),
+      "02: Das eigene Grundgerüst braucht head und body im Quelltext");
+    assert(!passes(3, samples[0] + samples[2].replace("<p>Wir entwickeln neue Maschinen.</p>", "")),
+      "03: Ein alter Absatz vor der ersten h2 ersetzt keinen der zwei neuen Absätze");
+    assert(!passes(4, samples[3].replace("<li>Kabel", "</ul><ul><li>Kabel")), "04: Drei Einträge gehören in dieselbe Liste");
+    assert(!passes(5, samples[4], []) && !passes(5, samples[4], [{ name: "kontakt.html", html: "<!-- <a href='index.html'>Start</a> -->" }]) &&
+      !passes(5, samples[4] + '<p id="ideen">Doppelt</p>'), "05: Fehlende Datei, auskommentierter Rücklink und doppelte Sprungziele werden erkannt");
+    assert(!passes(6, samples[5].replace("Roboter mit zwei Rädern", "Beschreibe hier die Bildinformation")) &&
+      !passes(6, samples[5].replace("640", "breit")), "06: Der automatisch eingefügte alt-Platzhalter und ungültige Bildgrößen reichen nicht");
+    assert(!passes(8, samples[0] + samples[7].split("<p>")[0]) && passes(8, lessons[7].example),
+      "08: Ein früherer Absatz ersetzt die Textfassung unter dem Film nicht");
+    assert(!passes(16, samples[15], []) && !passes(16, samples[15], [{ name: "kontakt.html", html: '<a href="index.html">Start</a>' }]),
+      "16: Auf der Kontaktseite werden der Rücklink und die gemeinsame CSS-Datei geprüft");
     const savedTheme = localStorage.getItem("weblab-theme-v1");
     const savedMenu = localStorage.getItem("weblab-menu-v1");
     const sidebarWidthKey = "weblab-sidebar-width-v1",
@@ -594,7 +622,7 @@
           openCriteria = fd.querySelectorAll(".criteria li.fail").length,
           completed = fd.querySelector("#completeButton").disabled;
         assert(
-          fd.querySelectorAll(".criteria-tip").length === openCriteria &&
+          fd.querySelectorAll(".criteria li.fail .criteria-tip").length === openCriteria &&
             fd.querySelector(".criteria-summary") &&
             (completed || fd.querySelectorAll("#completionStatus li").length === 4),
           "Rueckmeldung zeigt Tipps und Abschluss-Checkliste",
@@ -688,6 +716,7 @@
     const doc = editorFrame.contentDocument,
       win = editorFrame.contentWindow;
     const el = (id) => doc.getElementById(id);
+    assert(!el("codeCoach") && !el("moreTools"), "Freies Labor bleibt unabhängig von der Lernhilfe");
     const previousHTML = el("htmlEditor").value,
       previousCSS = el("cssEditor").value;
     const input = (id, value) => {
@@ -997,6 +1026,25 @@
     gateDoc.getElementById("lessonMenuButton").click();
     assert(gateDoc.querySelectorAll("#lessonMenu a").length === 16,
       "Das Lernpfadmenü öffnet im Entwicklermodus alle Einheiten");
+    for (let n = 1; n <= 9; n++) {
+      await gateGo("#lesson/l" + n);
+      const switches = gateDoc.querySelectorAll("[data-compare]");
+      const before = gateDoc.querySelector("#compareResult").innerHTML;
+      const html = gateDoc.getElementById("htmlEditor").value;
+      const stored = localStorage.getItem(STORAGE_KEY);
+      const last = switches[switches.length - 1];
+      last.click();
+      assert(switches.length >= 2 && gateDoc.querySelector("#compareResult").innerHTML !== before &&
+        last.getAttribute("aria-pressed") === "true" && gateDoc.querySelectorAll('[data-compare][aria-pressed="true"]').length === 1 &&
+        gateDoc.getElementById("htmlEditor").value === html && localStorage.getItem(STORAGE_KEY) === stored &&
+        gateDoc.documentElement.scrollWidth <= gateDoc.documentElement.clientWidth + 1,
+        "Vergleich " + n + " schaltet bei 360px um und lässt Entwurf und Lernstand unverändert");
+      if (n === 1) assert(gateDoc.querySelector(".tag-anatomy code").textContent === "<strong>" &&
+        gateDoc.querySelector(".sample-page strong").textContent === "Schulgarten", "Tag-Bausteine und Anzeige wechseln gemeinsam");
+      if (n === 8) assert(gateDoc.querySelector(".sample-page video").controls, "Vergleich aktiviert die Bedienleiste des lokalen Films");
+      switches[0].click();
+      assert(gateDoc.querySelector("#compareResult").innerHTML === before, "Vergleich " + n + " kehrt zur Ausgangslage zurück");
+    }
     await gateGo("#lesson/l6");
     const beetplan = gateDoc.querySelector("#practice a[download]");
     assert(beetplan?.getAttribute("href") === "assets/beetplan.png" && (await fetch(beetplan.href)).ok,
@@ -1138,6 +1186,28 @@
       "Einsteiger beginnen mit zwei sichtbaren HTML-Zeilen und einem Vergleich von Code und Webansicht");
     assert(gateDoc.getElementById("completeButton").compareDocumentPosition(gateDoc.querySelector(".debug-challenge")) &
       gateWin.Node.DOCUMENT_POSITION_FOLLOWING, "Die freiwillige Fehleraufgabe folgt auf den Abschluss der ersten Einheit");
+    const toolsButton = gateDoc.getElementById("moreTools");
+    assert(toolsButton.getAttribute("aria-expanded") === "false" &&
+      !gateDoc.getElementById("fileTabs").getClientRects().length, "Einsteigeransicht startet ohne unnötige Dateireiter");
+    toolsButton.click();
+    gateDoc.getElementById("cssTab").click();
+    assert(gateDoc.getElementById("cssEditor").getClientRects().length, "Mehr Werkzeuge macht CSS zugänglich");
+    toolsButton.click();
+    assert(gateEditor.getClientRects().length && gateEditor.value === firstStarter, "Vereinfachen wechselt verlustfrei zu index.html");
+    gateDoc.getElementById("coachJump").click();
+    assert(gateDoc.activeElement === gateEditor && gateEditor.value.slice(gateEditor.selectionStart, gateEditor.selectionEnd) === "Mein Webprojekt",
+      "Stelle zeigen markiert nur den Inhalt der ersten Überschrift");
+    changeGateCode(lessons[0].example.replace("</strong>", ""));
+    gateDoc.getElementById("checkButton").click();
+    assert(gateDoc.activeElement.id === "review" && gateDoc.getElementById("coachHeading").textContent.includes("Zeile 2") &&
+      gateDoc.querySelector("#taskFeedback .criteria-tip").textContent.includes("</strong>"), "Konkreter End-Tag-Hinweis und Fokus auf der Rückmeldung");
+    gateDoc.querySelector("[data-revise]").click();
+    assert(gateDoc.activeElement === gateEditor && gateEditor.selectionStart === gateEditor.value.indexOf("<strong>") &&
+      gateWin.location.hash === "#lesson/l1", "Weiter im Code bringt den Cursor zum offenen strong-Tag");
+    changeGateCode(lessons[0].example);
+    gateDoc.getElementById("runButton").click();
+    assert(!gateDoc.querySelector("#taskFeedback .fail") && gateDoc.getElementById("codeCoach").hasAttribute("data-ready"),
+      "Eine Korrektur aktualisiert auch eine geöffnete Rückmeldung");
     gateDoc.getElementById("jumpEditor").click();
     changeGateCode(firstStarter.replace("Mein Webprojekt", "Unser Fußballverein"));
     await new Promise(resolve => setTimeout(resolve, 650));

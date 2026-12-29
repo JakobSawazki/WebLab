@@ -1,6 +1,9 @@
 // Public summaries only. Full development notes stay in documentation.md.
 // Add new releases at the top, with the most recent version first.
 export const versionHistory = [
+  ["2026-12-29", [
+    ["1.62.0", "HTML ausprobieren und Fehler selbst finden", "Vergleiche in den Einheiten 01 bis 09 kleine Änderungen am Code mit der Browseransicht. Die Werkstatt zeigt dir in jeder Einheit einen nächsten Schritt. Nach der Prüfung kommst du direkt zur passenden Datei zurück. WebLab erkennt auch fehlende End-Tags, vergessene Bildbeschreibungen und fehlende Rücklinks."],
+  ]],
   ["2026-11-18", [
     ["1.61.0", "Eine kompakte Leiste für deinen Lernweg", "Der schmale Fortschrittsbalken steht ganz oben. Lernpfad und Einheit verwenden dieselbe Schrift und Farbe, getrennt durch einen echten Pfeil. Kleinere Symbole und Kapitelpfeile schaffen Platz; beim Scrollen bleibt alles erreichbar."],
     ["1.60.0", "Einheiten mit einem Klick öffnen", "Freigeschaltete Karten sind auf ihrer gesamten Fläche verlinkt. Ein Pfeil ersetzt den Öffnen-Button; gesperrte Einheiten zeigen ein Schloss mit der benötigten XP-Zahl im Tooltip."],

@@ -1,5 +1,75 @@
-export function checkLesson(lesson, html, css, parse) {
+// The browser silently adds missing tags. For the first exercises we also
+// inspect the explicitly taught pairs, leaving general HTML validation to the browser.
+function sourcePairs(html) {
+  const tokens = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][a-z0-9:-]*)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+  const pairs = new Map(), pending = new Map(), issues = new Map();
+  let raw = "";
+  for (const match of html.matchAll(tokens)) {
+    const [, end, name] = match;
+    if (!name) continue;
+    const tag = name.toLowerCase(), start = match.index, after = start + match[0].length;
+    if (raw) {
+      if (!end || raw !== tag) continue;
+      raw = "";
+    } else if (!end && ["style", "script", "textarea", "title", "template"].includes(tag)) raw = tag;
+    if (!["html", "head", "title", "body", "h1", "h2", "p", "strong", "em"].includes(tag)) continue;
+    const opening = pending.get(tag);
+    if (!end) {
+      if (opening) issues.set(tag, { tip: `Schließe zuerst <${tag}> mit </${tag}>. Achte auf den Schrägstrich.`, at: start });
+      pending.set(tag, { start, after });
+    } else if (!opening) {
+      issues.set(tag, { tip: `Zu </${tag}> fehlt das Start-Tag <${tag}>.`, at: start });
+    } else {
+      pending.delete(tag);
+      if (!pairs.has(tag)) pairs.set(tag, []);
+      pairs.get(tag).push({ ...opening, end: start, last: after });
+    }
+  }
+  for (const [tag, opening] of pending)
+    issues.set(tag, { tip: `Suche das Ende von <${tag}>. Schreibe dort für diese Übung </${tag}> mit Schrägstrich.`, at: opening.start });
+  return { pairs, issues };
+}
+
+function pairProblem(c, { pairs, issues }) {
+  const tag = c.pair, elements = pairs.get(tag);
+  if (issues.has(tag)) return issues.get(tag);
+  // When neither tag exists, keep the concrete task-specific tip.
+  if (!elements?.length) return {};
+  const container = c.within || (["strong", "em"].includes(tag) ? "p" : null);
+  // Pairs are in document order. A single pass also handles large pasted documents.
+  const parents = pairs.get(container) || [];
+  let pos = 0;
+  if (container && !elements.some((el) => {
+    while (pos < parents.length && parents[pos].end < el.last) pos++;
+    return pos < parents.length && parents[pos].after <= el.start;
+  })) {
+    return issues.get(container) || {
+      tip: `Setze <${tag}> und </${tag}> zwischen <${container}> und </${container}>. Schließe zuerst das innere Element.`,
+      at: elements[0].start,
+    };
+  }
+  if (tag === "h1" && pairs.get("p")?.some((p) => p.start > elements[0].start && p.start < elements[0].end))
+    return { tip: "Beende die Überschrift mit </h1>, bevor du den Absatz mit <p> beginnst.", at: elements[0].start };
+  return null;
+}
+
+function contactResult(c, pages, parse) {
+  const page = pages.find((item) => item.name === "kontakt.html");
+  if (!page) return { passed: false, addPage: true, tip: "Lege mit „+ Unterseite“ die Datei kontakt.html an. Hast du sie in Notepad++ erstellt? Lade beide HTML-Dateien gemeinsam." };
+  const doc = parse(page.html), file = page.name;
+  if (![...doc.querySelectorAll("a[href]")].some((link) =>
+    /^(?:\.\/)?index\.html(?:[?#].*)?$/.test(link.getAttribute("href").trim()) && link.textContent.trim()))
+    return { passed: false, file, tip: 'Lege in kontakt.html einen Rücklink an. Setze href="index.html" und gib dem Link einen lesbaren Text.' };
+  if (c.stylesheet && !doc.querySelector('head link[rel~="stylesheet"][href="style.css"]'))
+    return { passed: false, file, tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
+  return { passed: true };
+}
+
+export const altPlaceholder = "Beschreibe hier die Bildinformation";
+
+export function checkLesson(lesson, html, css, parse, pages = []) {
   const doc = parse(html);
+  const source = lesson.criteria.some((c) => c.pair) && sourcePairs(html);
   // CSSOM liest gültige Deklarationen, statt Text in Kommentaren mitzuzählen.
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(css);
@@ -9,6 +79,11 @@ export function checkLesson(lesson, html, css, parse) {
   } catch {}
   return lesson.criteria.map((c) => {
     let passed = false;
+    if (c.contact) return { label: c.label, ...contactResult(c, pages, parse) };
+    if (c.pair) {
+      const problem = pairProblem(c, source);
+      if (problem) return { label: c.label, passed, ...problem };
+    }
     if (c.doctype) passed = /^\s*<!doctype\s+html\s*>/i.test(html);
     else if (c.cssSelector)
       passed = rules.some(
@@ -23,6 +98,10 @@ export function checkLesson(lesson, html, css, parse) {
       const matches = Array.from(doc.querySelectorAll(c.selector)).filter(
         (el) => {
           const text = el.textContent.trim();
+          if ((c.media || c.image) && !el.getAttribute("src")?.trim()) return false;
+          if (c.image && (el.getAttribute("alt").trim() === altPlaceholder ||
+            (lesson.id === "l6" && !["width", "height"].every((key) => /^[0-9]+$/.test(el.getAttribute(key)) && Number(el.getAttribute(key)) > 0))))
+            return false;
           return (
             (!c.text || text.length >= c.text) &&
             (!c.exclude || text !== c.exclude) &&
@@ -32,6 +111,18 @@ export function checkLesson(lesson, html, css, parse) {
         },
       );
       passed = matches.length >= (c.count || 1);
+      // Content reminders support the class discussion. They never block XP.
+      if (passed && c.classText) {
+        const texts = matches.map((el) => el.textContent.trim().replace(/\s+/g, " "));
+        const difference = c.classText.find((text, i) => texts[i] !== text);
+        if (difference) return { passed, label: c.label, compare: `Vergleiche mit der Klassenvorgabe „${difference}“.` };
+      }
+      if (c.uniqueId) passed &&= doc.querySelectorAll("#" + c.uniqueId).length === 1;
+      if (c.sameParent) {
+        const counts = new Map();
+        for (const el of matches) counts.set(el.parentElement, (counts.get(el.parentElement) || 0) + 1);
+        passed = [...counts.values()].some((n) => n >= c.count);
+      }
     }
     return { label: c.label, passed };
   });

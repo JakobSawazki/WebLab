@@ -12,7 +12,7 @@ export const guidance = {
     tips: [
       "Setze „Unser Schulgarten“ zwischen <h1> und </h1>.",
       "Setze „Wir pflanzen gemeinsam Gemüse.“ zwischen <p> und </p>.",
-      "strong muss innerhalb des Absatzes stehen: <p>… <strong>Wort</strong> …</p>.",
+      "Setze <strong> vor „gemeinsam“ und </strong> dahinter. Beide Tags gehören in den Absatz.",
     ],
     pitfalls: [
       "End-Tag vergessen: Ohne </p> ist nicht eindeutig, wo der Absatz endet.",
@@ -28,9 +28,9 @@ export const guidance = {
     ],
     tips: [
       "Die erste Zeile lautet <!doctype html>. Davor steht nichts, auch kein Kommentar.",
-      'Das Start-Tag des Dokuments lautet <html lang="de">.',
+      'Setze <html lang="de"> unter den Doctype. Schreibe </html> ganz ans Ende der Datei.',
       'Ergänze im head <meta charset="utf-8">.',
-      "Schreibe im head den Titel Garten-AG unserer Schule zwischen <title> und </title>.",
+      "Schreibe im head den Titel „Garten-AG unserer Schule“ zwischen <title> und </title>.",
       "Die sichtbare h1 gehört zwischen <body> und </body>.",
     ],
     pitfalls: [
@@ -48,8 +48,8 @@ export const guidance = {
     tips: [
       "Die Seite braucht eine h1 für das Hauptthema.",
       "Ergänze zwei h2-Überschriften für deine Unterthemen, jede mit mindestens drei Zeichen.",
-      "Schreibe zwei Absätze mit je mindestens 15 Zeichen, jeweils in <p> … </p>.",
-      "Setze <em> … </em> um ein Wort innerhalb eines Absatzes.",
+      "Schreibe direkt unter jede neue h2 einen Absatz mit mindestens 15 Zeichen.",
+      "Betone „Mittwoch“ im neuen Absatz unter „Mitmachen“ mit <em> und </em>.",
     ],
     pitfalls: [
       "Überschrift nach Schriftgröße gewählt: Die Ebene folgt der Gliederung, die Größe regelt später CSS.",
@@ -83,7 +83,8 @@ export const guidance = {
       'Schreibe <a href="kontakt.html">Kontakt</a> – ohne Laufwerksbuchstaben und ohne Ordner.',
       "Ein externer Link beginnt mit https:// und hat einen Linktext mit mindestens drei Zeichen.",
       'Der Sprunglink lautet <a href="#ideen">…</a> – mit Raute.',
-      'Das Ziel ist eine h2 mit id="ideen" – ohne Raute und mit eigenem Text.',
+      'Setze id="ideen" genau einmal an die h2 „Unsere Ideen“. Die Raute gehört nur in den Link.',
+      'Lege kontakt.html über „+ Unterseite“ an. Verlinke dort index.html mit dem Text „Zur Startseite“.',
     ],
     pitfalls: [
       "Lokale Pfade wie C:\\Users\\… funktionieren nur auf deinem eigenen Rechner.",
@@ -98,7 +99,7 @@ export const guidance = {
       "Richtig: alt ersetzt die Bildinformation, wenn das Bild nicht gesehen oder geladen wird.",
     ],
     tips: [
-      "Das img braucht src, einen aussagekräftigen alt-Text mit mindestens acht Zeichen sowie width und height.",
+      "Prüfe src, width und height. Ersetze den Platzhalter in alt durch eine Beschreibung der beiden Beete mit mindestens acht Zeichen.",
     ],
     pitfalls: [
       "alt fehlt oder lautet nur „Bild“: Beschreibe die Information, die das Bild vermittelt.",
@@ -132,7 +133,7 @@ export const guidance = {
     ],
     tips: [
       'Schreibe <video controls> und darin <source src="medien/aussaat.webm" type="video/webm">.',
-      "Schreibe unter das Video die Textfassung mit den drei Schritten Beet vorbereiten, Samen aussäen und Beet gießen.",
+      "Schreibe direkt nach </video> einen Absatz mit mindestens 25 Zeichen. Beschreibe darin die drei Schritte der Aussaat.",
     ],
     pitfalls: [
       "controls vergessen: Ohne Bedienleiste lässt sich das Video nicht starten.",
@@ -203,8 +204,8 @@ export const guidance = {
     ],
     tips: [
       'Lege einen Bereich wie <section class="karte"> mit mindestens 15 Zeichen Text an.',
-      "Ergänze in .karte { … } einen Innenabstand, zum Beispiel padding: 1.5rem;",
-      "Ergänze in .karte { … } einen Rahmen mit Breite, Stil und Farbe, zum Beispiel border: 1px solid navy;",
+      "Ergänze in .karte { … } den Innenabstand padding: 1rem;",
+      "Ergänze in .karte { … } einen Rahmen mit Breite, Stil und Farbe. Schreibe border: 1px solid darkgreen;",
       "Ergänze in .karte { … } einen Außenabstand, zum Beispiel margin: 1rem auto;",
       "Ergänze in .karte { … } eine Höchstbreite, zum Beispiel max-width: 40rem;",
       "Ergänze in .karte { … } box-sizing: border-box;",
@@ -275,6 +276,7 @@ export const guidance = {
     tips: [
       "Setze deinen Seitentitel als h1 in den header.",
       'Verlinke in nav die Unterseite: <a href="kontakt.html">…</a>.',
+      'Prüfe in kontakt.html den Rücklink zu index.html und die Verknüpfung mit style.css im head.',
       "Schreibe in main eigene Inhalte, darunter ein Absatz mit mindestens 40 Zeichen.",
       "Ergänze ein Bild mit aussagekräftigem alt-Text (mindestens acht Zeichen).",
       "Ergänze eine ul mit mindestens drei Einträgen.",

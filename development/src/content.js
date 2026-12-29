@@ -1,6 +1,6 @@
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 import { extensions } from "./extensions.js";
-export const VERSION = "1.61.0";
+export const VERSION = "1.62.0";
 export const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -49,7 +49,7 @@ export const lessons = [
     0,
     "Deine erste Webseite",
     "Ich kann eine Überschrift und einen Absatz für meine erste Webseite schreiben.",
-    "Der Browser ist das Programm, in dem du Webseiten ansiehst. Er liest deinen HTML-Code und stellt ihn als Webseite dar. HTML beschreibt, welche Aufgabe ein Text hat.\n\nEine Hauptüberschrift steht zwischen <h1> und </h1>. Ein Absatz steht zwischen <p> und </p>. Den Text zwischen den beiden Tags kannst du ändern. Der Schrägstrich / kennzeichnet den schließenden Tag.\n\nMit <strong> und </strong> markierst du ein wichtiges Wort. Setze beide Tags innerhalb des Absatzes um dieses Wort. So entsteht zum Beispiel <p>Wir pflanzen <strong>gemeinsam</strong> Gemüse.</p>.",
+    "Du liest diese Seite in einem Browser. Er übersetzt deinen HTML-Code in die Seite, die du auf dem Bildschirm siehst. Mit HTML gibst du dem Text eine Aufgabe. Ist er zum Beispiel eine Überschrift oder ein Absatz? Die Zeichen in spitzen Klammern heißen Tags.\n\nDas Start-Tag <h1> beginnt die Hauptüberschrift. Das End-Tag </h1> mit dem Schrägstrich beendet sie. Dazwischen steht der Text. Alle drei Teile zusammen heißen HTML-Element.\n\nFür einen Absatz nimmst du <p> und </p>. Ein wichtiges Wort im Absatz umschließt du zusätzlich mit <strong> und </strong>. Schließe zuerst das innere Element und dann den Absatz.",
     "<h1>Unser Schulgarten</h1>\n<p>Wir pflanzen <strong>gemeinsam</strong> Gemüse.</p>",
     "Schreibe „Unser Schulgarten“ als Überschrift. Ergänze „Wir pflanzen gemeinsam Gemüse.“ und hebe „gemeinsam“ hervor.",
     "Der Absatz steht zwischen <p> und </p>. Setze <strong> und </strong> um ein Wort innerhalb des Absatzes.",
@@ -67,17 +67,21 @@ export const lessons = [
     [
       {
         selector: "h1",
+        pair: "h1",
         text: 3,
         exclude: "Mein Webprojekt",
+        classText: ["Unser Schulgarten"],
         label: "Geänderte Hauptüberschrift",
       },
       {
         selector: "p",
+        pair: "p",
         text: 25,
         exclude: "Hier entsteht meine Seite.",
+        classText: ["Wir pflanzen gemeinsam Gemüse."],
         label: "Geänderter Absatz mit mindestens 25 Zeichen",
       },
-      { selector: "p strong", text: 2, label: "Wichtiges Wort im Absatz" },
+      { selector: "p strong", pair: "strong", text: 2, classText: ["gemeinsam"], label: "Wichtiges Wort im Absatz" },
     ],
     firstHtml,
   ),
@@ -99,15 +103,18 @@ export const lessons = [
     ],
     [
       { doctype: true, label: "HTML-Doctype" },
-      { selector: 'html[lang="de"]', label: "Deutsche Dokumentsprache" },
-      { selector: 'meta[charset="utf-8"]', label: "UTF-8-Zeichensatz" },
+      { selector: 'html[lang="de"]', pair: "html", label: "HTML-Rahmen mit deutscher Dokumentsprache" },
+      { selector: 'head meta[charset="utf-8"]', label: "UTF-8-Zeichensatz" },
       {
         selector: "head title",
+        pair: "title",
+        within: "head",
+        classText: ["Garten-AG unserer Schule"],
         text: 3,
         exclude: "Mein Webprojekt",
         label: "Eigener Titel im head",
       },
-      { selector: "body h1", text: 3, label: "Sichtbare Überschrift" },
+      { selector: "body h1", pair: "h1", within: "body", text: 3, classText: ["Unser Schulgarten"], label: "Sichtbare Überschrift im body" },
     ],
     "<!-- Erstelle hier das vollständige Grundgerüst. -->",
   ),
@@ -119,7 +126,7 @@ export const lessons = [
     "Unsere h1 nennt das Thema der ganzen Seite. Eine h2 benennt einen Abschnitt darunter. Für den Schulgarten heißen diese Abschnitte „Unsere Ideen“ und „Mitmachen“. Du ergänzt sie innerhalb des body unter dem ersten Absatz.\n\nNach jeder h2 folgt ein Absatz mit p. So gehören Überschrift und Text erkennbar zusammen. HTML kennt die Ebenen h1 bis h6. Die Zahl beschreibt die Gliederung der Inhalte.\n\nMit <em> und </em> betonst du eine Stelle so, wie du sie beim Vorlesen hervorheben würdest. Der Browser zeigt sie meistens kursiv. In unserem Mitmachtext betonst du „Mittwoch“.\n\nEin neuer Gedanke bekommt einen eigenen Absatz. <br> erzeugt einen Zeilenumbruch innerhalb eines Textes, etwa einer Adresse. Für unsere zwei Abschnitte brauchst du jeweils ein p.",
     "<h2>Unsere Ideen</h2>\n<p>Wir bauen Gemüse und Kräuter an.</p>\n<h2>Mitmachen</h2>\n<p>Jeden <em>Mittwoch</em> treffen wir uns im Garten.</p>",
     "Ergänze die zwei Schulgarten-Abschnitte mit je einer h2 und einem Absatz. Behalte die Hauptüberschrift bei und betone „Mittwoch“ mit em.",
-    "Überlege zuerst zwei Unterthemen. Setze die jeweilige h2 vor den zugehörigen Absatz.",
+    "Setze jeweils eine h2 vor den Absatz zu „Unsere Ideen“ und zu „Mitmachen“.",
     "Wofür wählst du eine h2?",
     [
       "Damit der Text zufällig kleiner wird",
@@ -133,9 +140,9 @@ export const lessons = [
     ],
     [
       { selector: "h1", text: 3, label: "Hauptüberschrift" },
-      { selector: "h2", count: 2, text: 3, label: "Zwei Unterüberschriften" },
-      { selector: "p", count: 2, text: 15, label: "Zwei Absätze" },
-      { selector: "p em", text: 2, label: "Sprachliche Betonung" },
+      { selector: "h2", pair: "h2", count: 2, text: 3, classText: ["Unsere Ideen", "Mitmachen"], label: "Zwei Unterüberschriften" },
+      { selector: "h2 + p", count: 2, text: 15, classText: ["Wir bauen Gemüse und Kräuter an.", "Jeden Mittwoch treffen wir uns im Garten."], label: "Unter jeder h2 ein eigener Absatz" },
+      { selector: "h2 + p em", pair: "em", text: 2, classText: ["Mittwoch"], label: "Betonung in einem neuen Absatz" },
     ],
   ),
   lesson(
@@ -157,12 +164,14 @@ export const lessons = [
     [
       {
         selector: "ul > li",
+        sameParent: true,
         count: 3,
         text: 2,
         label: "Drei ungeordnete Einträge",
       },
       {
         selector: "ol > li",
+        sameParent: true,
         count: 3,
         text: 2,
         label: "Drei geordnete Schritte",
@@ -177,7 +186,7 @@ export const lessons = [
     "Ein Link besteht aus <a>, einem Linktext und </a>. Im Start-Tag legt href das Ziel fest. Solche zusätzlichen Angaben im Start-Tag heißen Attribute. Ein Attribut besteht hier aus Name, Gleichheitszeichen und einem Wert in Anführungszeichen.\n\nhref=\"kontakt.html\" öffnet eine Datei im selben Ordner. Das ist ein relativer Pfad. Du legst die Datei in der Werkstatt mit „+ Unterseite“ an. Eine vollständige Adresse wie https://example.org/ führt zu einer Internetseite.\n\nhref=\"#ideen\" verweist auf die Stelle mit id=\"ideen\" auf derselben Seite. Gib die ID nur einmal an, an der h2 „Unsere Ideen“. Der Link steht vor diesem Ziel.\n\nDie isolierte Laborvorschau dient zum Betrachten. Teste die Links nach dem Export in index.html im Browser. Dort kannst du auch zur Kontaktseite und über ihren Rücklink wieder zurückgehen. Das Attribut download an einem Link bietet eine eigene Datei zum Herunterladen an.",
     "<a href=\"#ideen\">Zu unseren Ideen</a>\n<a href=\"kontakt.html\">Kontakt</a>\n<a href=\"https://example.org/\">Beispielseite im Internet</a>\n\n<h2 id=\"ideen\">Unsere Ideen</h2>\n\n<!-- In kontakt.html innerhalb von body -->\n<h1>Kontakt zur Garten-AG</h1>\n<a href=\"index.html\">Zur Startseite</a>",
     'Erstelle einen relativen Link zu kontakt.html, einen externen HTTPS-Link mit verständlichem Linktext und einen funktionierenden Sprunglink zu einer Überschrift mit id="ideen".',
-    'href="#ideen" verweist auf id="ideen". Die Schreibweise muss genau übereinstimmen. Ein Link erzeugt keine Datei: kontakt.html kannst du über „+ Unterseite“ oder nach dem Export in Notepad++ anlegen.',
+    'href="#ideen" verweist auf id="ideen". Die Schreibweise muss genau übereinstimmen. Ein Link erzeugt keine Datei: kontakt.html kannst du über „+ Unterseite“ oder in Notepad++ anlegen. Lade eine extern erstellte Seite zusammen mit index.html in die Werkstatt.',
     "Welcher Pfad führt in den gleichen Ordner?",
     [
       "C:\\Schule\\kontakt.html",
@@ -197,7 +206,8 @@ export const lessons = [
         label: "Absoluter HTTPS-Link",
       },
       { selector: 'a[href="#ideen"]', text: 3, label: "Sprunglink" },
-      { selector: "h2#ideen", text: 3, label: "Passendes Sprungziel" },
+      { selector: "h2#ideen", text: 3, uniqueId: "ideen", label: "Eindeutiges Sprungziel" },
+      { contact: true, label: "Kontaktseite mit Rücklink zur Startseite" },
     ],
   ),
   lesson(
@@ -223,6 +233,7 @@ export const lessons = [
     [
       {
         selector: "img[src][alt][width][height]",
+        image: true,
         attribute: "alt",
         min: 8,
         label: "Bild mit Quelle, Beschreibung und Größe",
@@ -288,12 +299,13 @@ export const lessons = [
     [
       {
         selector: 'video[controls] source[src]:is([type="video/mp4"], [type="video/webm"])',
+        media: true,
         label: "Bedienbares Video mit WebM- oder MP4-Quelle",
       },
       {
-        selector: "p",
+        selector: "video + p",
         text: 25,
-        label: "Textalternative mit mindestens 25 Zeichen",
+        label: "Textfassung direkt unter dem Video (mindestens 25 Zeichen)",
       },
     ],
   ),
@@ -514,7 +526,7 @@ export const lessons = [
     "Du hast die gemeinsame Schulgartenseite Schritt für Schritt aufgebaut. Jetzt entscheidest du selbst über Thema, Zielgruppe und Inhalt. Wähle ein überschaubares Thema wie einen Verein, ein Hobby oder eine erfundene Initiative. Notiere zuerst, für wen deine Seite gedacht ist und was Besucher dort erfahren sollen.\n\nSkizziere eine Startseite und eine Kontaktseite. Entwickle beide im neuen Entwurf dieser Einheit. Die Startseite heißt index.html, die zweite Seite kontakt.html. Beide verwenden dieselbe style.css. Verlinke sie in beide Richtungen.\n\nNutze die gelernten Bausteine passend zu deinem Thema. Der Abschlussauftrag verlangt ein Bild mit Textalternative, eine Liste, eine sinnvolle Tabelle und Quellenangaben. Dokumentiere auch verwendete KI-Hilfen.\n\nArbeite in der Reihenfolge Planen, Inhalt schreiben, Gestalten, Testen und Präsentieren. Öffne die entpackten Dateien im Browser und prüfe auch eine schmale Fensterbreite. Zeige der Lehrkraft, dass du ein HTML-Element und eine CSS-Regel erklären und selbst ändern kannst.",
     "<!-- Plane → Entwickle → Teste → Verbessere → Präsentiere -->",
     "Beginne mit dem Grundgerüst in dieser Werkstatt und gib der Seite dein eigenes Thema. Lege kontakt.html mit „+ Unterseite“ oder nach dem Export in Notepad++ an. Ergänze auf beiden Seiten Navigation und Rücklink. Füge Bild, Liste, sinnvolle Tabelle und Quellenangaben hinzu. Exportiere das Projekt-ZIP mit allen Seiten und style.css. Entpacke es, teste alle Dateien gemeinsam und präsentiere sie auf der geschützten Unterrichtsplattform.",
-    "Die automatische Prüfung kontrolliert nur Bausteine der Startseite. Eigenständigkeit, Qualität, Unterseite, Links und Veröffentlichung werden im Gespräch geprüft.",
+    "Lade beide HTML-Dateien und style.css in die Werkstatt. Teste auch im entpackten Projekt, ob Hin- und Rückweg funktionieren und beide Seiten dieselbe Gestaltung haben.",
     "Wann ist dein Projekt bereit zur Präsentation?",
     [
       "Wenn Inhalt, Gestaltung, Links, Rechte und Tests geprüft sind",
@@ -530,9 +542,11 @@ export const lessons = [
     [
       { selector: "header h1", text: 3, label: "Eigener Seitentitel" },
       { selector: 'nav a[href="kontakt.html"]', text: 3, label: "Navigation" },
+      { contact: true, stylesheet: true, label: "Kontaktseite mit Rücklink und gemeinsamer style.css" },
       { selector: "main p", text: 40, label: "Eigene Inhalte" },
       {
-        selector: "img[alt]",
+        selector: "img[src][alt]",
+        image: true,
         attribute: "alt",
         min: 8,
         label: "Bildbeschreibung",

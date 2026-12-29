@@ -1,3 +1,5 @@
+import { linksStylesheet, localReference } from "./pages.js";
+
 // The browser silently adds missing tags. For the first exercises we also
 // inspect the explicitly taught pairs, leaving general HTML validation to the browser.
 function sourcePairs(html) {
@@ -60,7 +62,7 @@ function contactResult(c, pages, parse) {
   if (![...doc.querySelectorAll("a[href]")].some((link) =>
     /^(?:\.\/)?index\.html(?:[?#].*)?$/.test(link.getAttribute("href").trim()) && link.textContent.trim()))
     return { passed: false, file, tip: 'Lege in kontakt.html einen Rücklink an. Setze href="index.html" und gib dem Link einen lesbaren Text.' };
-  if (c.stylesheet && !doc.querySelector('head link[rel~="stylesheet"][href="style.css"]'))
+  if (c.stylesheet && !linksStylesheet(doc))
     return { passed: false, file, tip: "Verknüpfe auch im head von kontakt.html die Datei style.css." };
   return { passed: true };
 }
@@ -80,6 +82,9 @@ export function checkLesson(lesson, html, css, parse, pages = []) {
   return lesson.criteria.map((c) => {
     let passed = false;
     if (c.contact) return { label: c.label, ...contactResult(c, pages, parse) };
+    if (c.stylesheet) return { label: c.label, passed: linksStylesheet(doc) };
+    if (c.target) return { label: c.label, passed: [...doc.querySelectorAll(c.selector)].some((a) =>
+      localReference(a.getAttribute("href"))?.target === c.target && a.textContent.trim().length >= c.text) };
     if (c.pair) {
       const problem = pairProblem(c, source);
       if (problem) return { label: c.label, passed, ...problem };

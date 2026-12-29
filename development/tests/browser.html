@@ -744,6 +744,30 @@
       el("previewFrame").srcdoc.includes("h1 { color: teal; }"),
       "CSS wirkt gemeinsam mit HTML in der Vorschau",
     );
+    const fragment = el("htmlEditor").value;
+    el("linkedOnly").click();
+    assert(!el("previewFrame").srcdoc.includes("color: teal") && el("styleHint").textContent.includes("fehlt"),
+      "CSS-Probe zeigt bei fehlendem Link das ungestaltete Ergebnis");
+    const completeHead = '<head><title>Meine Garten-AG</title><link href="./style.css" rel="stylesheet"></head>';
+    input("htmlEditor", completeHead + fragment);
+    el("runButton").click();
+    assert(el("previewTab").textContent.includes("Meine Garten-AG") &&
+      el("previewFrame").srcdoc.includes("color: teal") && el("styleHint").textContent.includes("verbunden"),
+      "Die Anzeige folgt dem echten title und dem relativen Stylesheet-Pfad");
+    el("largePreviewButton").click();
+    assert(el("largePreviewFrame").srcdoc === el("previewFrame").srcdoc, "Großansicht respektiert die CSS-Probe");
+    el("closeLargePreview").click();
+    input("htmlEditor", fragment);
+    el("linkedOnly").click();
+    const exported = [];
+    const realURL = win.URL.createObjectURL;
+    try {
+      win.URL.createObjectURL = (blob) => { exported.push(blob); return realURL.call(win.URL, blob); };
+      el("htmlExport").click();
+      el("zipExport").click();
+      assert(await exported[0].text() === fragment && (await exported[1].text()).includes(fragment) &&
+        !(await exported[1].text()).includes("<!doctype"), "Einzelexport und ZIP reparieren den HTML-Ausschnitt nicht heimlich");
+    } finally { win.URL.createObjectURL = realURL; }
     el("livePreview").click();
     const before = el("previewFrame").srcdoc;
     input("cssEditor", "h1 { color: navy; }");
@@ -913,6 +937,18 @@
       "Verweisprüfung meldet vorhandene und fehlende Seiten",
     );
     const linkSource = el("htmlEditor").value;
+    input("htmlEditor", linkSource + '<a href="#beet">Beet</a><h2 id="beet">Plan</h2><a href="kontakt.html#ort">Ort</a>');
+    el("runButton").click();
+    assert(el("linkReport").textContent.includes("Ziel gefunden") && el("linkReport").textContent.includes("Ziel fehlt") &&
+      el("linkReport").textContent.includes("kontakt.html#ort"), "Sprungprüfung unterscheidet Ziele auf derselben und einer anderen Seite");
+    input("htmlEditor", el("htmlEditor").value + '<div id="beet"></div><a href="#%3Cb%3E">Text</a>');
+    el("runButton").click();
+    assert(el("linkReport").textContent.includes("2-mal") && el("linkReport").textContent.includes("<b>") &&
+      !el("linkReport").querySelector("b"), "Doppelte IDs fallen auf und Sonderzeichen bleiben Text");
+    el("linkReport").querySelector('[data-open-file="kontakt.html"]').click();
+    assert(el("htmlFileName").textContent === "kontakt.html" && el("htmlEditor").value.includes("Kontaktseite") &&
+      doc.activeElement === el("htmlEditor"), "Dateitaste der Verweisprüfung öffnet direkt den richtigen Editor");
+    el("htmlTab").click();
     const pageLinkSpellingSource = linkSource + '\n<a href="./kontakt.html">Kontakt</a><a href="kontakt.html?modus=druck#oben">Druck</a><a href="%6bontakt.html">Kontakt</a><a href="seiten/../kontakt.html">Kontakt</a>';
     input("htmlEditor", pageLinkSpellingSource);
     el("runButton").click();
@@ -1361,6 +1397,36 @@
         threadDoc.querySelectorAll(".learning-thread").length === 1,
       "Startseite zeigt vier Etappen und genau eine Empfehlung zum Weiterlernen",
     );
+    await navigateThread("#lesson/l2");
+    await navigateThread("#lesson/l3");
+    await navigateThread("#home");
+    assert(item("startLearning").hash === "#lesson/l3", "Reines Ansehen überspringt den Einstieg nicht");
+    await navigateThread("#lesson/l3");
+    const setContinuationCode = html => {
+      item("htmlEditor").value = html;
+      item("htmlEditor").dispatchEvent(new threadWin.Event("input", { bubbles:true }));
+    };
+    setContinuationCode("<h1>Mein erster Versuch</h1>");
+    const continueFromHome = async (label) => {
+      await navigateThread("#home");
+      const button = item("startLearning");
+      assert(button.hash === "#lesson/l3/weiter" && button.textContent.includes(label),
+        "Nach Pause führt die Startseite direkt zum nächsten Schritt " + label);
+      await navigateThread(button.hash);
+    };
+    await continueFromHome("Code");
+    assert(threadDoc.activeElement === item("htmlEditor") && item("htmlEditor").value.includes("erster Versuch"),
+      "Entwurf und Position der Einheit beim Fortsetzen erhalten");
+    setContinuationCode(samples[2]);
+    await continueFromHome("Verständnischeck");
+    assert(threadDoc.activeElement.matches("[data-answer]"), "Fortsetzen fokussiert die noch offene Frage");
+    threadDoc.querySelector('[data-answer="2"]').click();
+    await continueFromHome("Selbstkontrolle");
+    assert(threadDoc.activeElement.matches("[data-check]"), "Fortsetzen fokussiert die erste offene Selbstkontrolle");
+    threadDoc.querySelectorAll("[data-check]").forEach(node => node.click());
+    await continueFromHome("Profil");
+    assert(item("profileDialog").open, "Nach allen Aufgaben geht es zum fehlenden Profil");
+    item("profileDialog").close();
     await navigateThread("#lesson/l2");
     const beforeDebug = localStorage.getItem(STORAGE_KEY);
     const ownCodeBefore = item("htmlEditor").value;

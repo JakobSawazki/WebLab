@@ -1,6 +1,6 @@
 # WebLab · Projektstand und Übergabe
 
-29. Dezember 2026 · Codex · **Version 1.62.0**
+29. Dezember 2026 · Codex · **Version 1.63.0**
 
 [WebLab öffnen](https://jakobsawazki.github.io/WebLab/) · [Repository](https://github.com/JakobSawazki/WebLab) · [Frühere Projektstände bis 1.61.0](verlauf.md)
 
@@ -32,6 +32,13 @@ Pro Einheit führen die vier Sprungziele Verstehen, Anwenden, Prüfen und Sicher
 3. Das End-Tag von strong einmal absichtlich weglassen. Die Klasse vergleicht die Darstellung des Browsers mit der Rückmeldung von WebLab. Das Wort bleibt beim Einfügen der Tags erhalten.
 4. Über „Auftrag prüfen“ die Ergebnisse vergleichen. Jede Person erklärt eine Stelle im eigenen Code und notiert eine offene Frage. Nach dem Verständnischeck und der Selbstkontrolle folgt der Abschluss.
 
+## Änderungen in 1.63.0
+
+- **Weiterlernen.** Auf Startseite und Lernpfad führt der Wiedereinstieg zur ersten offenen Aufgabe der nächsten freigeschalteten Einheit. Ein unverändert übernommener Entwurf überspringt die Einführung nicht. Nach erfolgreicher Prüfung führt die Schaltfläche zu Quiz, Selbstkontrolle, Profil oder Abschluss. Offene Punkte in der Abschlussliste sind direkt erreichbar.
+- **Werkstatt.** Der simulierte Browser-Tab zeigt den eigenen title. Die Dateiprüfung zählt IDs und überprüft lokale Sprungziele auch auf Unterseiten. Dateinamen öffnen den passenden Editor. „Nur verknüpftes CSS anzeigen“ macht sichtbar, ob die aktuelle Seite auf style.css verweist. Die Probe wertet die lokale Verknüpfung aus und ersetzt keinen vollständigen Browsertest.
+- **Notepad++.** Einzeldateien und ZIP enthalten den eingegebenen Quelltext. Bis 1.62.0 ergänzte der Export automatisch das HTML-Grundgerüst und die CSS-Verknüpfung. Bei alten Entwürfen fehlende Angaben selbst ergänzen. Das freie Labor beginnt bei neuen Entwürfen mit verknüpfter CSS-Datei.
+- **Prüfung am 29.12.2026.** 82 Node-Tests und 452 Browserprüfungen in Edge und Chrome bestanden. Direkter Dateistart, Wiedereinstieg in Zeile 2 sowie CSS-Probe im großen und schmalen Fenster kontrolliert. Aufbau der ZIP-Dateien einschließlich Kommentaren und Umlauten geprüft.
+
 ## Änderungen in 1.62.0
 
 - **Code und Wirkung vergleichen.** In den Einheiten 01 bis 09 wechseln die Lernenden zwischen fest vorgegebenen Beispielen. In 01 werden Start-Tag, Inhalt und End-Tag passend zur Auswahl gezeigt. Weitere Beispiele behandeln unter anderem Tab-Titel und Überschrift, Listenzeichen, Linkziele, Bildbeschreibungen, Tabellenköpfe, Videobedienung und die erste CSS-Farbe. Die Beispiele verändern weder Entwurf noch Lernstand.
@@ -58,7 +65,7 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 | --- | --- |
 | Start, Oberfläche und Gestaltung | `index.html`, `styles.css`, `development/src/app.js`, `icons.js`, `display.js`, `sidebar.js` |
 | Inhalte und Reihenfolge | `development/src/content.js`, `journey.js`, `guidance.js`, `compare.js`, `version-history.js` |
-| Werkstatt und Rückmeldung | `development/src/coach.js`, `checks.js`, `editor.js`, `pages.js`, `export.js` |
+| Werkstatt und Rückmeldung | `development/src/coach.js`, `checks.js`, `continuation.js`, `editor.js`, `pages.js`, `inspector.js`, `export.js` |
 | Weitere Übungen | `development/src/exercises.js`, `exercise-panel.js`, `debugging.js`, `extensions.js`, `review.js`, `glossary.js` |
 | Lokale Daten | `development/src/state.js`, `exercise-state.js`, `nagold.js` für EP, `profile.js` |
 | Prüfungen und Build | `development/tests/`, `development/tools/`, `.github/workflows/pages.yml` |
@@ -70,7 +77,7 @@ Die statische Anwendung verwendet HTML, CSS und JavaScript ohne externe Laufzeit
 
 ## Prüfung und offene Punkte
 
-Am 29.12.2026 lokal geprüft. Der Build, 78 Node-Tests und 436 Browserprüfungen in Edge sind bestanden. Die Prüfungen umfassen auch den Wechsel der Beispiele bei 360 Pixel Breite, das Markieren einer Textstelle, das Zurückspringen zur Korrektur, die reduzierte Werkzeugleiste und typische Fehler. Den direkten Dateistart zusätzlich in Chrome mit separatem Testprofil geprüft. Alle 16 Einheiten ließen sich mit den lokalen Referenzentwürfen der Reihe nach abschließen. Sichtprüfung von Einheit 01 auf breitem und schmalem Bildschirm. Dies ist eine technische Erprobung. Ein Unterrichtstest mit Lernenden steht noch aus.
+1.62.0 am 29.12.2026 lokal geprüft. Der Build, 78 Node-Tests und 436 Browserprüfungen in Edge sind bestanden. Die Prüfungen umfassen auch den Wechsel der Beispiele bei 360 Pixel Breite, das Markieren einer Textstelle, das Zurückspringen zur Korrektur, die reduzierte Werkzeugleiste und typische Fehler. Den direkten Dateistart zusätzlich in Chrome mit separatem Testprofil geprüft. Alle 16 Einheiten ließen sich mit den lokalen Referenzentwürfen der Reihe nach abschließen. Sichtprüfung von Einheit 01 auf breitem und schmalem Bildschirm. Dies ist eine technische Erprobung. Ein Unterrichtstest mit Lernenden steht noch aus.
 
 **Veröffentlicht** mit Commit `b48ae73`. Der [Pages-Lauf 52560051589](https://github.com/JakobSawazki/WebLab/actions/runs/52560051589) bestätigte 78 Tests und 436 Browserprüfungen in Chrome. Die ausgelieferten Dateien index.html, styles.css und weblab.js stimmen nach Vereinheitlichung der Zeilenenden mit dem lokalen Veröffentlichungspaket überein. Das frühere Projektprotokoll wurde inhaltsgleich als `verlauf.md` übernommen. Die lokalen Rückfragen, Lösungen und Unterrichtsoriginale sind von der Veröffentlichung ausgeschlossen.
 

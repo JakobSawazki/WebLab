@@ -1,6 +1,6 @@
 // Eigenständige Lerntexte. BPE2-Abgleich und Quellen: documentation/documentation.md.
 import { extensions } from "./extensions.js";
-export const VERSION = "1.62.0";
+export const VERSION = "1.63.0";
 export const groups = [
   "HTML verstehen",
   "Inhalte verbinden",
@@ -10,7 +10,8 @@ export const groups = [
 const page = (body) =>
   `<!doctype html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Mein Webprojekt</title>\n</head>\n<body>\n${body}\n</body>\n</html>`;
 const firstHtml = "<h1>Mein Webprojekt</h1>\n<p>Hier entsteht meine Seite.</p>";
-export const labStarter = page(firstHtml);
+const lessonStarter = page(firstHtml);
+export const labStarter = lessonStarter.replace("</head>", '  <link rel="stylesheet" href="style.css">\n</head>');
 const lesson = (
   id,
   group,
@@ -25,7 +26,7 @@ const lesson = (
   answer,
   checks,
   criteria,
-  starter = labStarter,
+  starter = lessonStarter,
 ) => ({
   id,
   group,
@@ -199,7 +200,7 @@ export const lessons = [
       "Ich habe Sprunglink, Kontaktseite und Rücklink im exportierten Projekt ausprobiert.",
     ],
     [
-      { selector: 'a[href="kontakt.html"]', text: 3, label: "Relativer Link" },
+      { selector: "a[href]", target: "kontakt.html", text: 3, label: "Relativer Link" },
       {
         selector: 'a[href^="https://"]',
         text: 3,
@@ -327,7 +328,7 @@ export const lessons = [
     ],
     [
       {
-        selector: 'head link[rel="stylesheet"][href="style.css"]',
+        stylesheet: true,
         label: "Externe CSS-Verknüpfung",
       },
       {
@@ -450,7 +451,7 @@ export const lessons = [
     [
       { selector: "header h1", text: 3, label: "Kopfbereich" },
       {
-        selector: 'nav a[href="kontakt.html"]',
+        selector: "nav a[href]", target: "kontakt.html",
         text: 3,
         label: "Navigation zur Unterseite",
       },
@@ -541,7 +542,7 @@ export const lessons = [
     ],
     [
       { selector: "header h1", text: 3, label: "Eigener Seitentitel" },
-      { selector: 'nav a[href="kontakt.html"]', text: 3, label: "Navigation" },
+      { selector: "nav a[href]", target: "kontakt.html", text: 3, label: "Navigation" },
       { contact: true, stylesheet: true, label: "Kontaktseite mit Rücklink und gemeinsamer style.css" },
       { selector: "main p", text: 40, label: "Eigene Inhalte" },
       {
@@ -556,7 +557,7 @@ export const lessons = [
       { selector: "table td", count: 4, text: 2, label: "Tabellendaten" },
       { selector: "footer p", text: 40, label: "Quellen" },
       {
-        selector: 'link[rel="stylesheet"][href="style.css"]',
+        stylesheet: true,
         label: "Externe CSS-Datei",
       },
       {

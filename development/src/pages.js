@@ -97,30 +97,66 @@ function sourceHrefs(html) {
 // Relative URL spelling may include ./, a query or a fragment, but file-name
 // case stays significant. Never treat a parent folder or a host root as a
 // file belonging to this project's flat set of HTML pages.
+export function localReference(value, current = "index.html") {
+  const href = value.trim();
+  if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^[/\\]/.test(href)) return null;
+  const path = href.split(/[?#]/)[0];
+  const hash = href.indexOf("#");
+  let fragment = hash < 0 ? "" : href.slice(hash + 1);
+  try { fragment = decodeURIComponent(fragment); } catch { /* malformed fragment stays literal */ }
+  if (!path) return fragment ? { target: current, fragment } : null;
+  if (!/\.(?:html?|css)$/i.test(path)) return null;
+  let target = path;
+  try {
+    const resolved = new URL(path, "https://weblab.invalid/project/");
+    if (resolved.origin !== "https://weblab.invalid") return null;
+    if (resolved.pathname.startsWith("/project/")) target = decodeURI(resolved.pathname.slice("/project/".length));
+  } catch { /* keep invalid spellings visible in the report */ }
+  return { target, fragment };
+}
+
 export function pageLinks(html) {
   const source = String(html || "");
   const hrefs = typeof DOMParser === "function"
     ? Array.from(new DOMParser().parseFromString(source, "text/html").querySelectorAll("a[href]"), (a) => a.getAttribute("href"))
     : sourceHrefs(source);
-  const links = [];
-  for (const value of hrefs) {
-    const href = value.trim();
-    if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^[/#?\\]/.test(href)) continue;
-    const path = href.split(/[?#]/)[0];
-    if (!/\.html?$/i.test(path)) continue;
-    try {
-      const resolved = new URL(path, "https://weblab.invalid/project/");
-      if (resolved.origin !== "https://weblab.invalid") continue;
-      const target = resolved.pathname.startsWith("/project/")
-        ? decodeURI(resolved.pathname.slice("/project/".length))
-        : path;
-      links.push(target);
-    } catch {
-      // Invalid URL spellings are not promoted to existing project files.
-      links.push(path);
-    }
-  }
+  const links = hrefs.filter((href) => /^[^?#]+\.html?(?:[?#]|$)/i.test(href.trim()))
+    .map((href) => localReference(href)?.target).filter(Boolean);
   return [...new Set(links)];
+}
+
+export function linksStylesheet(doc) {
+  return [...doc.querySelectorAll("head link[rel][href]")].some((el) =>
+    el.rel.toLowerCase().split(/\s+/).includes("stylesheet") && !el.hasAttribute("disabled") &&
+    localReference(el.getAttribute("href"))?.target === "style.css");
+}
+
+// Only inspect the in-memory files. The check never visits an address from student code.
+export function inspectProject(draft) {
+  const sources = [{ name: "index.html", html: draft.html }, ...(draft.pages || [])];
+  const pages = new Map();
+  for (const { name, html } of sources) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const linked = linksStylesheet(doc);
+    const ids = new Map();
+    for (const node of doc.querySelectorAll("[id]")) ids.set(node.id, (ids.get(node.id) || 0) + 1);
+    const targets = new Set(), jumps = [];
+    for (const link of doc.querySelectorAll("a[href]")) {
+      const href = link.getAttribute("href");
+      const ref = localReference(href, name);
+      if (!ref || !/\.html?$/i.test(ref.target)) continue;
+      if (!/^[?#]/.test(href.trim())) targets.add(ref.target);
+      if (ref.fragment) jumps.push(ref);
+    }
+    pages.set(name, { page: name, title: doc.title.trim(), linked, ids, targets, jumps });
+  }
+  return [...pages.values()].map(({ page, title, linked, targets, jumps }) => ({
+    page, title, linked,
+    links: [...targets].map((target) => ({ target, exists: pages.has(target) })),
+    jumps: jumps.map(({ target, fragment }) => ({
+      target, fragment, count: pages.has(target) ? pages.get(target).ids.get(fragment) || 0 : null,
+    })),
+  }));
 }
 
 // Welche Seite verweist auf welche Datei – und gibt es die Datei im Projekt?

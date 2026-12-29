@@ -1150,9 +1150,26 @@ main {
   background: color-mix(in srgb, var(--bg) 35%, transparent);
   font-size: 0.9rem;
 }
-.completion-status .open {
-  color: var(--muted);
+.completion-status .open button {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  text-align: left;
+  min-height: 44px;
+  padding: .3rem 0;
+  background: none;
+  border: none;
+  color: var(--brand);
 }
+.completion-status .open button:hover { text-decoration: underline; }
+.completion-status .ui-icon { flex-shrink: 0; width: 1.1rem; }
+.hero-copy .resume-unit {
+  margin-bottom: .6rem;
+  color: var(--brand);
+  font-size: .92rem;
+  font-weight: 650;
+}
+
 .studio {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1331,6 +1348,51 @@ textarea#cssEditor {
   cursor: pointer;
   font-weight: 700;
 }
+.browser-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem .85rem;
+  margin-top: .55rem;
+  background: var(--metal-surface);
+  border: 1px solid var(--metal-rim);
+  border-radius: .65rem .65rem 0 0;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.browser-title svg { flex: none; }
+.page-inspector { display: flex; flex-direction: column-reverse; }
+#styleTest {
+  padding: .5rem .8rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: .55rem;
+}
+#styleTest .check-row { margin: 0; align-items: center; min-height: 2rem; }
+#styleHint { margin: .25rem 0; overflow-wrap: anywhere; }
+#styleHint.missing-style { color: var(--amber); }
+.studio[data-simple] #styleTest { display: none; }
+.link-report h4 { margin: .75rem 0 .25rem; }
+.project-file {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font: 600 .85rem var(--mono);
+  color: var(--brand);
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  padding: .4rem .55rem;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.project-file svg { flex: none; width: 1rem; }
+.project-file:hover { border-color: var(--brand); }
 .link-list {
   display: grid;
   gap: 0.3rem;

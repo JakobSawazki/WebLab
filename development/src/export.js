@@ -1,4 +1,12 @@
-// ZIP ohne Kompression: zwei Textdateien, CRC32 und UTF-8, ohne Bibliotheken.
+// Export the exact text of every editor. Do not repair HTML or inject a missing stylesheet.
+export function projectFiles(draft) {
+  const files = { "index.html": draft.html };
+  for (const page of draft.pages || []) files[page.name] = page.html;
+  files["style.css"] = draft.css;
+  return files;
+}
+
+// ZIP ohne Kompression, CRC32 und UTF-8, ohne Bibliotheken.
 export function zipFiles(files) {
   const enc = new TextEncoder(),
     chunks = [],
